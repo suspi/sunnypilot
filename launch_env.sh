@@ -23,4 +23,4 @@ export STAGING_ROOT="/data/safe_staging"
 
 # self-hosted sunnylink endpoint (suspi/opcloud on daystrom)
 export SUNNYLINK_API_HOST="https://op.cashewbucket.dev"
-export SUNNYLINK_athena_HOST="wss://op.cashewbucket.dev/ws"
+export SUNNYLINK_ATHENA_HOST="wss://op.cashewbucket.dev/ws"
