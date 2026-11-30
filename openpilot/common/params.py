@@ -134,6 +134,17 @@ class Params:
       raise UnknownKeyName(key)
     return key
 
+  def _logged_key(self, key):
+    # ponytail: an unknown key (stale libparams_c.so vs newer source) must never kill a
+    # process that controls the car — it once stranded the device on the boot splash with
+    # no UI and no network. Log loudly, fall back instead of raising. Callers that want
+    # the raise use check_key directly.
+    try:
+      return self.check_key(key)
+    except UnknownKeyName:
+      cloudlog.error(f"params: unknown key {key!r} — compiled params library is older than the source; using safe default. Rebuild to fix (remove the 'prebuilt' file).")
+      return None
+
   def python2cpp(self, proposed_type, expected_type, value, key):
     cast = PYTHON_2_CPP.get((proposed_type, expected_type))
     if cast:
@@ -153,7 +164,9 @@ class Params:
     return _copy_string(params_get_default(self.p, key))
 
   def get(self, key, block=False, return_default=False):
-    k = self.check_key(key)
+    k = self._logged_key(key)
+    if k is None:
+      return None
     t = self.get_type(k)
     default = self._default(k) if return_default else None
     value = _copy_string(params_get(self.p, k, block))
@@ -164,22 +177,33 @@ class Params:
     return self._cpp2python(t, value, default, key)
 
   def get_bool(self, key, block=False):
-    return bool(params_get_bool(self.p, self.check_key(key), block))
+    k = self._logged_key(key)
+    if k is None:
+      return False
+    return bool(params_get_bool(self.p, k, block))
 
   def _put_cast(self, key, dat):
     return ensure_bytes(self.python2cpp(type(dat), self.get_type(key), dat, key))
 
   def put(self, key, dat, block=False):
     """Write a parameter. block=True waits until it is persisted to disk."""
-    k = self.check_key(key)
+    k = self._logged_key(key)
+    if k is None:
+      return
     value = self._put_cast(k, dat)
     params_put(self.p, k, value, len(value), block)
 
   def put_bool(self, key, val, block=False):
-    params_put_bool(self.p, self.check_key(key), val, block)
+    k = self._logged_key(key)
+    if k is None:
+      return
+    params_put_bool(self.p, k, val, block)
 
   def remove(self, key):
-    params_remove(self.p, self.check_key(key))
+    k = self._logged_key(key)
+    if k is None:
+      return
+    params_remove(self.p, k)
 
   def get_param_path(self, key=""):
     key = ensure_bytes(key)
