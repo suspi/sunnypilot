@@ -167,7 +167,9 @@ procs = [
 
   # sunnylink <3
   # Off on suspi builds (the user disables remote access first on every fork).
-  # DaemonProcess("manage_sunnylinkd", "openpilot.sunnypilot.sunnylink.athena.manage_sunnylinkd", "SunnylinkdPid"),
+  # Re-enabled 2026-11-30 to talk to the self-hosted endpoint (suspi/opcloud):
+  # the websocket lands on op.cashewbucket.dev (see launch_env.sh), our own server.
+  DaemonProcess("manage_sunnylinkd", "openpilot.sunnypilot.sunnylink.athena.manage_sunnylinkd", "SunnylinkdPid"),
   PythonProcess("sunnylink_registration_manager", "openpilot.sunnypilot.sunnylink.registration_manager", sunnylink_need_register_shim),
   PythonProcess("statsd_sp", "openpilot.sunnypilot.sunnylink.statsd", and_(always_run, sunnylink_ready_shim)),
 ]
