@@ -252,8 +252,7 @@ Not present: Dynamic Experimental Control. Only `DynamicExperimentalControlDEPRE
   - Stock toggles: `layouts/settings/toggles.py`.
   - **Vehicle pages:** `sunnypilot/layouts/settings/vehicle/brands/<brand>.py`. `factory.py: _BRAND_MAP` maps
     `CP.brand` to a page class.
-  - **Fork:** `brands/chrysler.py` (jvePilot master toggle + `JVEPILOT_PRESET`) and `software.py` ("Set <build>
-    default" buttons that run `/data/fork-switch/fork_switch.py`, a tool from suspi/suspipilot).
+  - **Fork:** `brands/chrysler.py` (jvePilot master toggle + `JVEPILOT_PRESET`).
 - **Translations.** `translations/` (`app_<lang>.po`). `update_translations.py` does not scan
   `selfdrive/ui/sunnypilot`.
 
@@ -387,7 +386,7 @@ The fork is 5 commits ahead of `upstream/master` (merge base `6732fcc52`):
   - Code: `intelligent_cruise_button_management/{controller,jvepilot_params,jvepilot_target}.py`.
   - Tests: `sunnypilot/selfdrive/car/tests/test_jvepilot_target.py`.
 
-To list all fork code: `rg -n -i 'jvepilot|suspi|fork_switch' openpilot opendbc_repo/opendbc`.
+To list all fork code: `rg -n -i 'jvepilot|suspi' openpilot opendbc_repo/opendbc`.
 
 ## 9. To find X, look at Y
 
