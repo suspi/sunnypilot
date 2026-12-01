@@ -83,7 +83,7 @@ Submodules (`.gitmodules`):
 | always | `pandad` (flashes the panda, then Popens native `./pandad`), `hardwared`, `ui`, `logmessaged`, `deleter`, `timed`, `tombstoned`, `modem`, `statsd` (SP), `mapd_manager` (SP), `mapd` (SP, external Go binary, if installed) |
 | offroad | `updated`, `uploader` (also onroad if OnroadUploads), `models_manager` (SP), `modeld_warmup` (SP), `backup_manager` (SP, sunnylink ready) |
 | conditional | `stream_encoderd` + `webrtcd` (livestream), `joystickd` / `joystick`, `maneuversd` / `lateral_maneuversd`, `sunnylink_registration_manager`, `statsd_sp`, `sunnylink_uploader`, `copyparty-sfx` (EnableCopyparty), `bridge` (notCar) |
-| **disabled in this fork** | `manage_athenad` and `manage_sunnylinkd` are commented out ("Off on suspi builds", lines ~113 and ~169), so remote access is off |
+| **disabled in this fork** | `manage_athenad` (comma's daemon) is commented out. `manage_sunnylinkd` was re-enabled on 2026-11-30 to talk to the self-hosted endpoint `op.cashewbucket.dev` (suspi/opcloud; `launch_env.sh` sets the hosts) — remote settings only, no comma remote access |
 
 ## 3. The control loop, end to end
 
@@ -198,7 +198,7 @@ The locationd learners:
 | `modeld_v2/` | tinygrad model runner (process `modeld_tinygrad`) | `modeld.py`, `modeld_base.py: ModelStateBase`, `model_adapters.py`, `parse_model_outputs.py`, `fill_model_msg.py`, `warmup.py`, compile tools |
 | `mapd/` | OSM data from pfeiferj's Go `mapd` | `mapd_installer.py` (binary), `mapd_manager.py`, `live_map_data/osm_map_data.py` (publishes `liveMapDataSP`) |
 | `navd/helpers.py` | geometry and speed helpers for mapd/SCC | |
-| `sunnylink/` | sunnylink cloud (its daemon is disabled in this fork) | `api.py`, `athena/sunnylinkd.py`, `backups/manager.py`, `uploader.py`, `settings_ui_src/pages/*.yaml` → `settings_ui.json` (via `tools/compile_settings_ui.py`) |
+| `sunnylink/` | sunnylink cloud (device daemon points at the self-hosted `op.cashewbucket.dev` since 2026-11-30) | `api.py`, `athena/sunnylinkd.py`, `backups/manager.py`, `uploader.py`, `settings_ui_src/pages/*.yaml` → `settings_ui.json` (via `tools/compile_settings_ui.py`) |
 | `system/` | param migrations, SP stats, sensor drivers | `params_migration.py: run_migration`, `statsd.py`, `sensord/` (C++; its SConscript is not referenced from SConstruct) |
 | `tools/` | SP dev tools | `lib/sunnypilot_car_segments.py`, `pull_footage.py` |
 
@@ -373,7 +373,7 @@ The fork is 5 commits ahead of `upstream/master` (merge base `6732fcc52`):
 
 - **`3699932e5` + `d5bdbbee8`:**
   - Build-switch buttons in Software settings, refused while engaged.
-  - athenad and sunnylinkd turned off in `process_config.py`.
+  - athenad turned off in `process_config.py`; sunnylinkd re-enabled 2026-11-30 against the self-hosted endpoint `op.cashewbucket.dev` (suspi/opcloud), commit `5abff2f8c`.
 - **`d06fe27f3`:** the plan `docs/plans/2026-11-26_1529_plan-jvepilot-features-in-suspi-sunnypilot-behind-one-featur.md`.
   It has 10 steps, and steps 3-10 are still open.
 - **`054b06644`:**
