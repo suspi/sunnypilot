@@ -1,0 +1,144 @@
+# AGENTS.md — sunnypilot (suspi fork)
+
+_Last verified: 2026-11-30_
+
+Resumable state snapshot. Rewritten in place, not a log; history is `git log`.
+
+## Goal
+
+A personal openpilot fork for the user's **2020 Chrysler Pacifica Hybrid Limited** (comma 3X or comma four). It
+should keep the jvePilot behaviours the user relies on, now that jvePilot (j-vanetten/openpilot) is unmaintained
+(retired 2025-09-01).
+
+## Must-haves, in the user's priority order
+
+1. **Always-on lateral (AOLC).** Steering stays active while the driver works the gas and brake: speeding up
+   manually through a lane change, braking, coasting.
+   - In jvePilot: `aolcReady` in `opendbc_repo/opendbc/car/chrysler/carstate.py:202-203`, and `latActive` in
+     `selfdrive/controls/controlsd.py:97`.
+   - sunnypilot already has it as MADS ("Main Cruise Allowed" plus "Steering Mode on Brake: Remain Active").
+2. **Follow distance set automatically by speed** (jvePilot Auto Follow, `carcontroller.py:267-292`).
+   - Why it matters: it keeps large gaps on the highway and short ones in town, which tracks the 3-second rule better
+     than one fixed distance setting.
+   - Ported here behind the jvePilot feature (see `docs/JVEPILOT.md`).
+3. **ACC switched on at startup** (`carcontroller.py:219-224`). Low priority.
+   - Not in sunnypilot, and comma's Oct 2025 fork rules bar it ("ACC Ready on Start").
+
+Also valued from jvePilot:
+
+- The ACC set speed follows openpilot's longitudinal plan (`hybrid_acc_button`, `carcontroller.py:231-265`), so it
+  reacts to lead cars and coasting.
+- Slow in Curves (`selfdrive/controls/lib/longitudinal_planner.py:184-226`).
+- The WP-mod steering signal (`chryslercan.py:58-67`).
+
+## Current state
+
+- Branch `suspi` (tracks `origin/suspi`), HEAD `9f15002a5`. opendbc is the `opendbc_repo` submodule on its own
+  `suspi` branch, pinned at d4a8cd9. The other submodules are not checked out in this clone.
+- This is the build that runs on the device. The switchable-builds feature was removed at the user's request
+  (plan `docs/plans/2026-11-26_1451_plan-three-switchable-builds-on-the-comma-3x-with-fallback-t.md` in
+  suspi/suspipilot; the buttons went in `d0721ddc6`).
+- The WP mod parts are bought but not installed. Guides are in
+  `/workspace/repos/jvepilot-discord/docs/research/2026-11-26_1254_fca-forks-sentiment.md` §6. The console video is
+  on Glacier.
+
+## Device _(verified 2026-11-30)_
+
+- **comma 3X** `comma-beb3c1de` at 192.168.1.247 (DHCP).
+  - The user's PuTTY session "C3X" still points at the old 192.168.1.15.
+  - SSH as `comma` with the user's `github.ppk` key, through Pageant.
+  - A comma four is bought but unused.
+- `/data/openpilot` is a symlink to `/data/builds/sunnypilot`. It runs this repo's `suspi` branch, on AGNOS 19.9
+  from slot `_a`.
+- **No battery: car power can cut at any moment.** A cut during the boot build leaves
+  `/data/scons_cache/config.lock`, and every later boot then fails with `SConsLockFailure`. `/data/continue.sh`
+  deletes that lock before launching and logs each removal to `/data/scons_lock_cleanup.log`. Keep the lock cleanup
+  if the script is rewritten. The original is in `/data/continue.sh.bak-2026-11-14`.
+- `/data/openpilot/prebuilt` is dated 2026-11-27, so every boot since has skipped compilation and run that old
+  build (session 552b940f). Today's source is not on the device until that file is deleted and the device reboots.
+- Slot `_b` holds AGNOS 11.13 with its stored hash zeroed, so it will not verify. Getting back to 11.13 means a
+  download. Slot b is also not a safe QDL target after a failed update (2026-11-27, handoff 8ff7bbb0); flash.comma.ai
+  erases every LUN except the GPTs and persist (commaai/flash manager.js:335-370).
+- Safety tests on the device: `python -m unittest opendbc.safety.tests.test_chrysler` → 410 tests OK (2026-11-27).
+
+## Research (read before planning)
+
+- `/workspace/repos/suspipilot/docs/research/2026-11-26_1352_jvepilot-vs-sunnypilot-fca.md`: how each fork drives the
+  stock ACC, curve-speed logic, the WP signal, and the gap check of the must-haves.
+- `/workspace/repos/suspipilot/docs/research/2026-11-26_1944_direct-accel-control-pacifica-hybrid.md`: direct
+  accel/torque long on the hybrid (jvePilot V1 controller, DAS_5 wheel torque, ACC Eco as an accel cap); disabled for
+  every Pacifica, faulted in 2024.
+- `/workspace/repos/suspipilot/docs/research/2026-11-26_2248_hypermiling-and-load-based-cruise.md`: pulse and glide,
+  heretical mode, and an eco speed band (let speed sag uphill) on the existing set-speed path; open questions need
+  CAN logs. (session 76438b1e, 2026-11-27)
+- `/workspace/repos/jvepilot-discord/docs/research/2026-11-26_1254_fca-forks-sentiment.md`: what the Discord community
+  says, Pacifica Hybrid specifics, and the WP guides.
+- `ARCHITECTURE.md`: the map of this tree (session 4f40f4f6, 2026-11-27).
+
+## Conventions _(verified 2026-11-30)_
+
+- The user disables Athena first on every fork.
+- Changes to the panda safety code (`opendbc_repo/opendbc/safety`) are in scope. This is the user's own car and the
+  user's call.
+- `upstream` (sunnypilot/sunnypilot) is fetch-only; its push URL is disabled on purpose. Push to `origin`
+  (suspi/sunnypilot) only.
+
+## Current focus _(verified 2026-11-30)_
+
+**jvePilot features**: all plan steps committed and reviewed (054b06644 … e193835b1; `docs/JVEPILOT.md`). The safety
+rule passes its tests on the device. Nothing has been driven yet.
+
+**Self-hosted sunnylink** at `op.cashewbucket.dev` (plan
+`docs/plans/2026-11-30_1355_plan-self-hosted-sunnylink-endpoint-at-op-cashewbucket-dev-r.md`, commits 5abff2f8c,
+0afad4fea). The device read the default websocket host because of a case mismatch in `SUNNYLINK_ATHENA_HOST`; that
+fix is committed but not yet confirmed running on the device. Session d30b8569 ended with the feature flag still
+off and the cause not found.
+
+**Boot resilience** (session e849dc71, commit 9f15002a5): `launch_chffrplus.sh` falls back to a source build when
+the prebuilt manager fails to run. Not confirmed on the device. Unknown param keys fall back to a safe default
+instead of crashing the settings UI (ab863a3db) — that crash was the "comma symbol, won't boot" fault (552b940f).
+
+**Driver monitoring** (session ff23aaa0, plan
+`docs/plans/2026-11-27_1458_plan-glasses-mode-and-head-pose-slack-toggles-for-driver-mon.md`, commits af7b332b5,
+037c5762a, 43b4f2b2c): Glasses Mode and Head Pose Slack toggles. On the device only after the next source build.
+
+## Recent sessions (ai-archive, 2026-11-14 to 2026-11-30)
+
+Answers given, no code. Read the transcript before re-deriving any of them.
+
+- **9343ae3a** — what a drive logs. `can` is a logged service (`openpilot/cereal/services.py:21`). 121 bus-0
+  addresses and ~47 on bus 1 have no function assigned in the repo; only a recording while one control changes can
+  name them.
+- **61ebf322** — slowing down when a turn exceeds steering torque. Report only. Open: whether the car actually
+  reaches 261 in those events, or saturates lower from `latAccelFactor` drift or the rate limit.
+  `carOutput`/`liveTorqueParameters` on the 3X would settle it.
+- **4969a1e4** — the driving models differ by their comma release notes. Community models in the catalog (Planplus,
+  Neurips, the "gWM" series, "Michael RL", "Rebel Legion") have no description anywhere found.
+- **f8c2413b** — joystick debug mode (`tools/joystick/README.md`): car off and openpilot offroad before starting;
+  cruise must be engaged for the panda to allow actuation; the param clears itself on manager start and on going
+  offroad.
+- **5563c4ce** — GitHub Runner Service and copyparty Service are optional developer toggles (Settings → Developer,
+  hidden until "Show Advanced Controls").
+- **64f42d59** — `op.cashewbucket.dev` cannot SSH to the 3X. On the LAN it is `ssh comma@192.168.1.247` with this
+  container's key. The user asked to add a remote proxy (2026-11-30); not built.
+- **ad4d33bf** — debug logging and endpoints an LLM can query. Surveyed only; the plan was never written because two
+  decisions were left with the user.
+
+## Next actions
+
+1. Delete `/data/openpilot/prebuilt` and reboot, so the device builds today's source. Then confirm on the device:
+   the settings UI boots, the sunnylink flag, and the prebuilt-fallback firing when `manager.py` dies.
+2. Drive-check the jvePilot features.
+3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
+4. The user asked for a remote SSH proxy through `op.cashewbucket.dev` (session 64f42d59). Not started.
+
+## Do not
+
+- Do not push to `upstream`. Its push URL is disabled on purpose.
+- Do not flash slot `_b` with QDL. It is not a safe target after the failed update.
+
+## Where this came from
+
+Copied from `/workspace/repos/suspipilot/AGENTS.md` on 2026-11-30 and corrected against this repo and the device
+state. jvepilot has no root `AGENTS.md`; `/workspace/repos/jvepilot-discord/AGENTS.md` is the state of the Discord
+archive, not the fork, so nothing was copied from it.
