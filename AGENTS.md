@@ -126,8 +126,11 @@ Answers given, no code. Read the transcript before re-deriving any of them.
 
 ## Next actions
 
-1. Delete `/data/openpilot/prebuilt` and reboot, so the device builds today's source. Then confirm on the device:
-   the settings UI boots, the sunnylink flag, and the prebuilt-fallback firing when `manager.py` dies.
+1. Delete `/data/openpilot/prebuilt` and reboot, so the device builds today's source. **Done 2026-12-01: the
+   marker is deleted** (device reachable over SSH). It regenerates on the next boot: `manager.py` recreates it
+   after the build when `QuickBootToggle` is on (it is, on the device; `openpilot/system/manager/manager.py:45-47`).
+   Still to confirm on the device: the settings UI boots, the sunnylink flag, and the prebuilt-fallback firing
+   when `manager.py` dies.
 2. Drive-check the jvePilot features.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
 4. The user asked for a remote SSH proxy through `op.cashewbucket.dev` (session 64f42d59). Not started.
