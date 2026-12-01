@@ -95,7 +95,18 @@ function launch {
   if [ ! -f "$DIR/prebuilt" ]; then
     ./build.py
   fi
-  ./manager.py
+
+  # If the manager fails to run on the prebuilt load, fall back to a
+  # non-prebuilt (source) build. A nonzero exit means manager.py crashed or
+  # failed to start; a clean exit (0) is a deliberate reboot/shutdown/uninstall
+  # and must not trigger a rebuild.
+  if ! ./manager.py; then
+    echo "manager failed on prebuilt load, falling back to source build"
+    tmux capture-pane -pq -S-1000 > /tmp/launch_log
+    rm -f "$DIR/prebuilt"
+    ./build.py
+    ./manager.py
+  fi
 
   # if broken, keep on screen error
   while true; do sleep 1; done
