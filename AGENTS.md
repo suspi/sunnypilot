@@ -137,24 +137,30 @@ Answers given, no code. Read the transcript before re-deriving any of them.
    Also check the orange frame that replaced the "Steer Assist Unavailable Below 39 mph" banner (Python only, no
    rebuild): engaged under 39 mph should show an orange border and no banner.
 2. **Drive datastore rollout** (plan `docs/plans/2026-12-05_2154_plan-drive-datastore-on-daystrom-offloaded-from-the-3x-by-ne.md`;
-   server side live in opcloud, share mounted). Target **`889cf0c24` or later**: tier offload (21f61eada, f17f658d6),
-   high-res-video-first deletion (1588477b3), and the tethered tier by IP subnet (889cf0c24). Python/shell only, no
-   rebuild. Over the SSH proxy: note params + commit (was `4cdefa1`, `EnableSunnylinkUploader` unset; revert
-   `git checkout 4cdefa1`), `git fetch origin suspi`, check out the target, run `test_upload_tiers.py` and
-   `system/loggerd/tests/test_deleter.py` (only ever run against stubs) with `/usr/local/venv/bin/python -m pytest`,
-   wait until offroad (tests too, not while driving), set `EnableSunnylinkUploader=1`, **reboot** (launch_env.sh's
-   `SUNNYLINK_TETHER_SUBNETS` is only read at boot), then watch `/mnt/user/openpilot/2b289e178932856e/` fill.
-   - _(2026-12-06)_ The home Wi-Fi and the phone hotspot are both SSID `TSSEN`, whose saved connection has
-     `metered` unset, so only the subnet rule keeps the hotspot on the tethered tier. The hotspot gave
-     `10.113.146.17/24`; if the phone picks another subnet, add it to `SUNNYLINK_TETHER_SUBNETS` (the user chose a
-     listed subnet over "every non-home address is tethered"). Do not enable the uploader before the reboot that
-     loads it.
+   server side live in opcloud, share mounted).
+   - _(2026-12-06 06:5x UTC)_ The 3X's checkout is detached at `0d17e04` (tier offload, video-first deleter,
+     tethered tier by subnet 889cf0c24, and d974597a2's orange frame); Python/shell only, `prebuilt` kept. It runs
+     from the **next boot**. Was `4cdefa1` (revert `git checkout 4cdefa1`); log in `/data/rollout-20261206.log`.
+   - `test_upload_tiers.py` passed on the device (pytest 8.3.5 in `/data/pytest-lib`, run with
+     `PYTHONPATH=/data/pytest-lib`; the venv is read-only and has no pytest).
+   - Left: once a boot has `GitCommit` 0d17e04 or later, set `EnableSunnylinkUploader=1` (not before: a running
+     manager would start the uploader without `SUNNYLINK_TETHER_SUBNETS`, which only launch_env.sh at boot sets),
+     check the tier on the hotspot, then watch `/mnt/user/openpilot/2b289e178932856e/` fill at home.
+   - Left: re-run `system/loggerd/tests/test_deleter.py` on the device **with `LOG_ROOT` set to an empty temp dir**
+     (see Do not).
+   - Home Wi-Fi and the phone hotspot are both SSID `TSSEN` (saved connection `metered` unset), so only the subnet
+     rule keeps the hotspot tethered. Hotspot gave `10.113.146.17/24`; add a new subnet to
+     `SUNNYLINK_TETHER_SUBNETS` if the phone picks one (the user chose listed subnets over "every non-home address").
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
 
 ## Do not
 
+- Do not run the loggerd tests (`system/loggerd/tests/`) on the device without `LOG_ROOT=<empty temp dir>`.
+  Off a PC, `Paths.log_root()` is the real `/data/media/0/realdata/` (`common/hardware/hw.py:15-21`); OPENPILOT_PREFIX
+  isolates Params but not that. A run on 2026-12-06 made the real deleter delete the high-res video of
+  `0000027e--ca7b0e1caa--54..59` and left fake segments (removed).
 - Do not push to `upstream`. Its push URL is disabled on purpose.
 - Do not flash slot `_b` with QDL. It is not a safe target after the failed update.
 
