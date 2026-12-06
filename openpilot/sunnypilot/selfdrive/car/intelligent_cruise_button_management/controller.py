@@ -13,7 +13,7 @@ from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.hel
 from openpilot.sunnypilot.selfdrive.car.cruise_ext import CRUISE_BUTTON_TIMER, update_manual_button_timers
 from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.jvepilot_params import JvePilotSettings
 from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.jvepilot_target import (
-  PlanAccTarget, allow_throttle, to_cluster_units)
+  PlanAccTarget, allow_throttle, throttle_prob, to_cluster_units)
 
 LongitudinalPlanSource = custom.LongitudinalPlanSP.LongitudinalPlanSource
 State = custom.IntelligentCruiseButtonManagement.IntelligentCruiseButtonManagementState
@@ -52,6 +52,7 @@ class IntelligentCruiseButtonManagement:
     # suspi: jvePilot's plan-following ACC (Chrysler, behind JvePilotEnabled + JvePilotPlanAcc)
     self.jve = JvePilotSettings(CP.brand)
     self.jve_target = PlanAccTarget()
+    self.throttle_prob = 1.0
 
   @property
   def v_cruise_equal(self) -> bool:
@@ -64,7 +65,9 @@ class IntelligentCruiseButtonManagement:
     self.jve.refresh()
     if self.jve.plan_acc and LP is not None:
       # jvePilot: follow openpilot's whole plan (lead cars, model, coasting), but never above the speed SCC/SLA allow
-      throttle = allow_throttle(CS.vEgo, model.meta.disengagePredictions.gasPressProbs if model is not None else [])
+      gas_press_probs = model.meta.disengagePredictions.gasPressProbs if model is not None else []
+      throttle = allow_throttle(CS.vEgo, gas_press_probs)
+      self.throttle_prob = throttle_prob(gas_press_probs)
       v_cruise = min(CS.vCruise * CV.KPH_TO_MS, LP_SP.vTarget)
       target = self.jve_target.update(CS.vEgo, list(LP.speeds), list(LP.accels), throttle, v_cruise,
                                       self.jve.acc_eco, self.jve.eco_ahead1, self.jve.eco_ahead2, self.jve.eco_rate)

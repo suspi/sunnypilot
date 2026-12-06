@@ -634,6 +634,18 @@ class SelfdriveD:
     icbm.state = self.icbm.state
     icbm.sendButton = self.icbm.cruise_button
     icbm.vTarget = self.icbm.v_target
+    # suspi: why ICBM pressed (jvePilot plan-following ACC); zero, or stale, while JvePilotPlanAcc is off
+    jd = self.icbm.jve_target.debug
+    icbm.vCruiseCluster = self.icbm.v_cruise_cluster
+    icbm.planMean = jd['plan_mean']
+    icbm.planExtend = jd['plan_extend']
+    icbm.targetFuture = jd['target_future']
+    icbm.throttleAllowed = jd['throttle_allowed']
+    icbm.throttleProb = self.icbm.throttle_prob
+    icbm.targetHyst = jd['target_hyst']
+    icbm.ecoCap = jd['eco_cap']
+    icbm.vCruiseCap = jd['v_cruise_cap']
+    icbm.targetMs = jd['target']
 
     self.button_state_tracker.publish(ss_sp)
 

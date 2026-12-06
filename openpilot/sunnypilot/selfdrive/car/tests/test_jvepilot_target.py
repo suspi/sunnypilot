@@ -61,5 +61,18 @@ class TestPlanAccTarget(unittest.TestCase):
     self.assertEqual(to_cluster_units(50.5 / 3.6, True), 50)
 
 
+
+class TestPlanAccTargetDebug(unittest.TestCase):
+  def test_debug_reports_the_coast_switch_and_caps(self):
+    tgt = PlanAccTarget()
+    final = tgt.update(25.0, [26.0], [0.0], False, 24.0)
+    d = tgt.debug
+    self.assertFalse(d['throttle_allowed'])
+    self.assertAlmostEqual(d['plan_mean'], 26.0)
+    self.assertAlmostEqual(d['target_future'], 25.0 - COAST_OFFSET)
+    self.assertAlmostEqual(d['v_cruise_cap'], 24.0)
+    self.assertAlmostEqual(d['target'], final)
+
+
 if __name__ == "__main__":
   unittest.main()

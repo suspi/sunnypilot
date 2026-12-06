@@ -30,6 +30,19 @@ struct IntelligentCruiseButtonManagement {
   sendButton @1 :SendButtonState;
   vTarget @2 :Float32;
 
+  # suspi: diagnostics for jvePilot's plan-following ACC (JvePilotPlanAcc); speeds in m/s unless noted.
+  # Why each ICBM press happened: vTarget is the final value, these are the inputs that chose it.
+  vCruiseCluster @3 :Float32;   # cluster set speed ICBM compares vTarget against (cluster units)
+  planMean @4 :Float32;         # mean of longitudinalPlan.speeds
+  planExtend @5 :Float32;       # acceleration look-ahead added to planMean (capped)
+  targetFuture @6 :Float32;     # planMean + planExtend, or vEgo - coast offset when coasting; before hysteresis
+  throttleAllowed @7 :Bool;     # False = coasting target
+  throttleProb @8 :Float32;     # model gas-press probability behind throttleAllowed
+  targetHyst @9 :Float32;       # after the down-hysteresis
+  ecoCap @10 :Float32;          # ACC Eco cap (vEgo + limit), 0 when off
+  vCruiseCap @11 :Float32;      # min(driver set speed, speed-limit/SCC target)
+  targetMs @12 :Float32;        # final target before flooring to cluster units
+
   enum IntelligentCruiseButtonManagementState {
     inactive @0;      # No button press or default state
     preActive @1;     # Pre-active state before transitioning to increasing or decreasing
