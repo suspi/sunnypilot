@@ -84,6 +84,7 @@ class UIState(UIStateSP):
 
     # UI Status tracking
     self.status: UIStatus = UIStatus.DISENGAGED
+    self.below_steer_speed: bool = False  # suspi: steering wanted but under the car's minimum steer speed
     self.started_frame: int = 0
     self.started_time: float = 0.0
     self._engaged_prev: bool = False
@@ -202,6 +203,8 @@ class UIState(UIStateSP):
         self.status = UIStatus.ENGAGED if ss.enabled else UIStatus.DISENGAGED
 
       self.status = UIStatus(UIStateSP.update_status(ss, self.sm["selfdriveStateSP"], self.sm["onroadEvents"]))
+      self.below_steer_speed = self.status in (UIStatus.ENGAGED, UIStatus.LAT_ONLY) and \
+        any(e.name == log.OnroadEvent.EventName.belowSteerSpeed for e in self.sm["onroadEvents"])
 
     # Check for engagement state changes
     if self.engaged != self._engaged_prev:
@@ -213,6 +216,7 @@ class UIState(UIStateSP):
     if self.started != self._started_prev or self.sm.frame == 1:
       if self.started:
         self.status = UIStatus.DISENGAGED
+        self.below_steer_speed = False
         self.started_frame = self.sm.frame
         self.started_time = time.monotonic()
         self.chestnut_present = self.sm["deviceState"].chestnutPresent or (self.chestnut_compiled and self.usb_connected)

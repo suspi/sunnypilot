@@ -80,11 +80,12 @@ def below_engage_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.
 
 def below_steer_speed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
   # suspi: jvePilot "Audio alert on steering loss" can silence the chime
+  # suspi: no banner (AlertSize.none); the UI turns the frame orange instead (ui_state.below_steer_speed)
   from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.jvepilot_params import steer_loss_alert_enabled
   return Alert(
     f"Steer Assist Unavailable Below {get_display_speed(CP.minSteerSpeed, metric)}",
     "",
-    AlertStatus.userPrompt, AlertSize.small,
+    AlertStatus.userPrompt, AlertSize.none,
     Priority.LOW, VisualAlert.none, AudibleAlert.prompt if steer_loss_alert_enabled(CP.brand) else AudibleAlert.none, 0.4)
 
 
