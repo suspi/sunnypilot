@@ -143,6 +143,14 @@ Answers given, no code. Read the transcript before re-deriving any of them.
    features. Still unconfirmed too: the prebuilt-fallback firing when `manager.py` dies.
    Also check the orange frame that replaced the "Steer Assist Unavailable Below 39 mph" banner (Python only, no
    rebuild): engaged under 39 mph should show an orange border and no banner.
+1. **ACC cancels itself on the highway** _(verified 2026-12-06)_: twice on route `0000028b--cf2a53ec50` (segs 27 and
+   34, ~70 mph) the car turned ACC off with no cancel press; steering stayed on
+   (`docs/research/2026-12-06_0157_acc-self-cancels-drive-0000028b.md`). Next: when the 3X is on the LAN, copy the
+   rlogs of segs 27 and 34 to Daystrom first (the device deletes oldest drives), then decode `CRUISE_BUTTONS`
+   (wheel vs our `sendcan`) and DAS_3/DAS_4 around each drop. Suspect: Auto Follow / ICBM button frames.
+1. **Slow down on `steerSaturated`** (user wants it, future): when "Turn Exceeds Steering Limit" shows, ACC holds or
+   raises speed, so the user cancels by hand (01:21:56 on the same route). Slow in Curves is on
+   (`docs/JVEPILOT.md:22`) and did not prevent it.
 2. **Drive datastore rollout** (plan `docs/plans/2026-12-05_2154_plan-drive-datastore-on-daystrom-offloaded-from-the-3x-by-ne.md`;
    server side live in opcloud, share mounted).
    - _(2026-12-06 07:5x UTC)_ The 3X boots `0d17e04` (since 07:19); `EnableSunnylinkUploader=1`. On the hotspot
