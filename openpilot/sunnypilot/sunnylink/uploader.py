@@ -3,6 +3,7 @@ import json
 import os
 import random
 import requests
+import socket
 import threading
 import time
 import traceback
@@ -35,6 +36,18 @@ fake_upload = os.getenv("FAKEUPLOAD") is not None
 # suspi: opcloud on the home LAN. Reachable (GET /lan-hello) = home tier: everything uploads, over the LAN.
 LAN_HOST = os.getenv("SUNNYLINK_LAN_HOST", "")
 HOME_CHECK_S = 60
+# suspi: phone-hotspot subnets. Home and hotspot share the SSID, so an address in one of these = tethered tier.
+TETHER_SUBNETS = upload_tiers.parse_subnets(os.getenv("SUNNYLINK_TETHER_SUBNETS", ""))
+
+
+def local_ipv4() -> str:
+  """Source address of the default route (a UDP connect sends nothing); "" when there is no route."""
+  try:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+      s.connect(("1.1.1.1", 80))
+      return s.getsockname()[0]
+  except OSError:
+    return ""
 
 
 class FakeRequest:
@@ -92,6 +105,8 @@ class Uploader:
     self.lan_api.api_host = LAN_HOST
     self._home = False
     self._home_checked = -HOME_CHECK_S
+    self._tethered = False
+    self._tether_checked = -HOME_CHECK_S
 
   def at_home(self) -> bool:
     """opcloud answers on the LAN host. Cached for HOME_CHECK_S."""
@@ -106,6 +121,16 @@ class Uploader:
       except Exception:
         self._home = False
     return self._home
+
+  def on_tether_subnet(self) -> bool:
+    """The device's address is in a SUNNYLINK_TETHER_SUBNETS subnet. Cached for HOME_CHECK_S."""
+    if not TETHER_SUBNETS:
+      return False
+    now = time.monotonic()
+    if now - self._tether_checked >= HOME_CHECK_S:
+      self._tether_checked = now
+      self._tethered = upload_tiers.in_subnets(local_ipv4(), TETHER_SUBNETS)
+    return self._tethered
 
   def list_upload_files(self, tier: str) -> Iterator[tuple[str, str, str]]:
     for logdir in listdir_by_creation(self.root):
@@ -224,6 +249,7 @@ class Uploader:
 
   def step(self, network_type: int, metered: bool) -> bool | None:
     home = self.at_home()
+    metered = metered or self.on_tether_subnet()
     d = self.next_file_to_upload(upload_tiers.tier(metered, home))
     if d is None:
       return None

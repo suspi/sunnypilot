@@ -26,3 +26,5 @@ export SUNNYLINK_API_HOST="https://op.cashewbucket.dev"
 export SUNNYLINK_ATHENA_HOST="wss://op.cashewbucket.dev/ws"
 # suspi: opcloud on the home LAN; reachable = upload everything over the LAN (sunnylink/uploader.py)
 export SUNNYLINK_LAN_HOST="http://192.168.1.111:1391"
+# suspi: phone-hotspot subnets (comma-separated CIDRs); home and hotspot share the SSID TSSEN, so tethering is told by address
+export SUNNYLINK_TETHER_SUBNETS="10.113.146.0/24"

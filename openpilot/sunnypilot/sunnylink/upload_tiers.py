@@ -6,6 +6,8 @@ on any other unmetered connection rlog and the low-res qcamera are added, and on
 home LAN everything in the log directory is fair game.
 """
 
+import ipaddress
+
 TETHERED = "tethered"
 UNMETERED = "unmetered"
 HOME = "home"
@@ -27,6 +29,21 @@ def tier(metered: bool, home: bool) -> str:
   if metered:
     return TETHERED
   return UNMETERED
+
+
+def parse_subnets(spec: str) -> list[ipaddress.IPv4Network]:
+  """Comma-separated CIDRs (SUNNYLINK_TETHER_SUBNETS) -> networks; blank entries are skipped."""
+  return [ipaddress.IPv4Network(part.strip(), strict=False) for part in spec.split(",") if part.strip()]
+
+
+def in_subnets(address: str, subnets: list[ipaddress.IPv4Network]) -> bool:
+  """Whether an IPv4 address lies in one of the subnets. The home Wi-Fi and the phone hotspot share an SSID,
+  so tethering is told apart by the address the hotspot hands out."""
+  try:
+    ip = ipaddress.IPv4Address(address)
+  except ValueError:
+    return False
+  return any(ip in net for net in subnets)
 
 
 def allowed(tier: str, logdir: str, name: str) -> bool:

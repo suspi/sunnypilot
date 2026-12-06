@@ -5,6 +5,8 @@ from openpilot.sunnypilot.sunnylink.upload_tiers import (
   TETHERED,
   UNMETERED,
   allowed,
+  in_subnets,
+  parse_subnets,
   priority,
   tier,
 )
@@ -16,6 +18,16 @@ class TestTier:
     assert tier(metered=True, home=False) == TETHERED
     assert tier(metered=False, home=True) == HOME
     assert tier(metered=False, home=False) == UNMETERED
+
+
+class TestTetherSubnets:
+  def test_hotspot_address_matches_and_home_does_not(self):
+    subnets = parse_subnets("10.113.146.0/24, 172.20.10.0/28,")
+    assert in_subnets("10.113.146.17", subnets)
+    assert in_subnets("172.20.10.2", subnets)
+    assert not in_subnets("192.168.1.247", subnets)
+    assert not in_subnets("", subnets)
+    assert not in_subnets("10.113.146.17", parse_subnets(""))
 
 
 class TestAllowed:
