@@ -134,13 +134,19 @@ Answers given, no code. Read the transcript before re-deriving any of them.
 
 1. Confirm the 3X engages on `4cdefa1` (no `process_not_running` for plannerd), then drive-check the jvePilot
    features. Still unconfirmed too: the prebuilt-fallback firing when `manager.py` dies.
-2. **Drive datastore rollout** (plan `docs/plans/2026-12-05_2154_plan-drive-datastore-on-daystrom-offloaded-from-the-3x-by-ne.md`,
-   code 21f61eada + f17f658d6; server side live in opcloud, share mounted): once the 3X is online,
-   over the SSH proxy: note params + commit (revert `git checkout 4cdefa1`), `git fetch origin suspi` and check out
-   f17f658d6 (Python/shell only, no rebuild), run `test_upload_tiers.py` with `/usr/local/venv/bin/python -m pytest`,
-   set `EnableSunnylinkUploader=1`, reboot only if offroad, then watch `/mnt/user/openpilot/2b289e178932856e/` fill.
-   Check out `1588477b3` or later instead of 21f61ea: it adds high-res-video-first deletion (Python only), and its
-   `system/loggerd/tests/test_deleter.py` has only been run against stubs, never on the device; run it there too.
+2. **Drive datastore rollout** (plan `docs/plans/2026-12-05_2154_plan-drive-datastore-on-daystrom-offloaded-from-the-3x-by-ne.md`;
+   server side live in opcloud, share mounted). Target **`889cf0c24` or later**: tier offload (21f61eada, f17f658d6),
+   high-res-video-first deletion (1588477b3), and the tethered tier by IP subnet (889cf0c24). Python/shell only, no
+   rebuild. Over the SSH proxy: note params + commit (was `4cdefa1`, `EnableSunnylinkUploader` unset; revert
+   `git checkout 4cdefa1`), `git fetch origin suspi`, check out the target, run `test_upload_tiers.py` and
+   `system/loggerd/tests/test_deleter.py` (only ever run against stubs) with `/usr/local/venv/bin/python -m pytest`,
+   wait until offroad (tests too, not while driving), set `EnableSunnylinkUploader=1`, **reboot** (launch_env.sh's
+   `SUNNYLINK_TETHER_SUBNETS` is only read at boot), then watch `/mnt/user/openpilot/2b289e178932856e/` fill.
+   - _(2026-12-06)_ The home Wi-Fi and the phone hotspot are both SSID `TSSEN`, whose saved connection has
+     `metered` unset, so only the subnet rule keeps the hotspot on the tethered tier. The hotspot gave
+     `10.113.146.17/24`; if the phone picks another subnet, add it to `SUNNYLINK_TETHER_SUBNETS` (the user chose a
+     listed subnet over "every non-home address is tethered"). Do not enable the uploader before the reboot that
+     loads it.
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
