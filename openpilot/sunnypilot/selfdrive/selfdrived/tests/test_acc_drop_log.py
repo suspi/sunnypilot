@@ -10,12 +10,12 @@ ButtonEvent = car.CarState.ButtonEvent
 ButtonType = car.CarState.ButtonEvent.Type
 
 
-def make_cs(enabled: bool, v_ego: float = 30.0, cancel: bool = False, brake: bool = False) -> car.CarState:
+def make_cs(enabled: bool, v_ego: float = 30.0, cancel: bool = False, brake: bool = False, available: bool = True) -> car.CarState:
   CS = car.CarState()
   CS.vEgo = v_ego
   CS.brakePressed = brake
   CS.cruiseState.enabled = enabled
-  CS.cruiseState.available = True
+  CS.cruiseState.available = available
   CS.buttonEvents = [ButtonEvent(pressed=True, type=ButtonType.cancel)] if cancel else []
   return CS
 
@@ -24,9 +24,9 @@ ICBM_STUB = SimpleNamespace(cruise_button=ICBM.SendButtonState.decrease, state=I
                             v_cruise_cluster=70, v_target=69)
 
 
-def drop(logger: AccDropLogger, **before) -> str | None:
+def drop(logger: AccDropLogger, available_after: bool = True, **before) -> str | None:
   logger.update(make_cs(True, **before), 10.0, ICBM_STUB)
-  return logger.update(make_cs(False), 10.5, ICBM_STUB)
+  return logger.update(make_cs(False, available=available_after), 10.5, ICBM_STUB)
 
 
 class TestAccDropLogger:
@@ -34,6 +34,7 @@ class TestAccDropLogger:
     assert drop(AccDropLogger(preserve=False), cancel=True) == "cancel_button"
     assert drop(AccDropLogger(preserve=False), brake=True) == "brake"
     assert drop(AccDropLogger(preserve=False)) == "self"
+    assert drop(AccDropLogger(preserve=False), available_after=False) == "main_off"
     assert AccDropLogger(preserve=False).update(make_cs(True), 10.0, ICBM_STUB) is None
 
   def test_preserves_newest_segment_only_on_self_cancel(self, tmp_path, monkeypatch) -> None:

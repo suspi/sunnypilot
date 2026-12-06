@@ -47,7 +47,9 @@ class AccDropLogger:
 
     cause = None
     if self.prev_enabled and not CS.cruiseState.enabled:
-      if t - self.last_cancel_t <= CAUSE_WINDOW:
+      if not CS.cruiseState.available:  # ACC switched off (main button) or unavailable: not a self-cancel
+        cause = "main_off"
+      elif t - self.last_cancel_t <= CAUSE_WINDOW:
         cause = "cancel_button"
       elif t - self.last_brake_t <= CAUSE_WINDOW:
         cause = "brake"
