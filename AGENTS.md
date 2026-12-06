@@ -81,6 +81,13 @@ Also valued from jvePilot:
 ## Conventions _(verified 2026-11-30)_
 
 - The user disables Athena first on every fork.
+- **Nothing talks to comma.ai** _(2026-12-06, plan `docs/plans/2026-12-06_0045_plan-no-comma-api-use-on-the-3x-sunnylink-defaults-point-at.md`)_:
+  the stock `uploader` process is gone (`process_config.py`, d1cf5e9c1), comma's `API_HOST` and athenad's
+  `ATHENA_HOST` are a fixed dead port `127.0.0.1:9` that env cannot change (`common/api/comma_connect.py`,
+  `system/athena/athenad.py`, 0c8588e15), and the sunnylink defaults are `op.cashewbucket.dev` (38eac971a). Guarded by
+  `system/manager/test/test_no_third_party_hosts.py` (c0566c152, a997cf7ab). Still contacting third parties, kept at the
+  user's choice: model-list/model downloads (sunnypilot GitHub), mapd install and map data, u-blox AssistNow, and the
+  updater's `git fetch` of github.com/suspi.
 - Changes to the panda safety code (`opendbc_repo/opendbc/safety`) are in scope. This is the user's own car and the
   user's call.
 - `upstream` (sunnypilot/sunnypilot) is fetch-only; its push URL is disabled on purpose. Push to `origin`
@@ -153,6 +160,10 @@ Answers given, no code. Read the transcript before re-deriving any of them.
      the subnet rule into `get_network_metered` (`common/hardware/comma/hardware.py:209`) would fix both uploaders.
    - Home Wi-Fi and the phone hotspot are both SSID `TSSEN`; add a new hotspot subnet to `SUNNYLINK_TETHER_SUBNETS`
      if the phone picks one (the user chose listed subnets over "every non-home address").
+3. **No-comma rollout on the 3X:** check out `a997cf7ab` or later (Python only), set `OnroadUploads=0` with
+   `block=True` until the next boot (stops the stock uploader onroad), run `test_no_third_party_hosts.py` with
+   `PYTHONPATH=/data/pytest-lib`, then after a boot confirm no `openpilot.system.loggerd.uploader` process and no new
+   `daemon: uploader` swaglog events.
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
