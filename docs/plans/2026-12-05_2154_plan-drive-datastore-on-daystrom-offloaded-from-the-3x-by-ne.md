@@ -22,7 +22,7 @@ The user wants every drive kept on Daystrom, offloaded in three tiers:
 | Other unmetered internet | the above + `rlog` |
 | Home LAN (opcloud reachable at its LAN address) | everything, including `qcamera.ts`, `fcamera.hevc`, `ecamera.hevc`, `dcamera.hevc`, sent over the LAN |
 
-Storage: a new Unraid share `/mnt/user/comma`.
+Storage: a new Unraid share `/mnt/user/openpilot`.
 
 ## Decisions
 
@@ -37,7 +37,7 @@ Storage: a new Unraid share `/mnt/user/comma`.
   - `PUT /upload/{id}/{key}`: check the signature, stream the body (no full read into memory; the container cap
     is 256 MB) to `/drives/<id>/<key>.part`, fsync, rename, return 200. A repeat PUT overwrites.
   - `GET /lan-hello` → `{"service": "opcloud"}`, the device's home check.
-  - compose: mount `/mnt/user/comma:/drives`.
+  - compose: mount `/mnt/user/openpilot:/drives`.
 - **Device: suspi/sunnypilot**, branch `suspi`.
   - New pure module `openpilot/sunnypilot/sunnylink/upload_tiers.py`:
     `tier(metered: bool, home: bool) -> "tethered" | "unmetered" | "home"`, and
@@ -62,7 +62,7 @@ Storage: a new Unraid share `/mnt/user/comma`.
   (one test: upload_url → PUT → file on disk; bad signature 403; `../` key 400), `README.md`, `AGENTS.md`.
 - suspi/sunnypilot: `openpilot/sunnypilot/sunnylink/upload_tiers.py` (new) + `tests/test_upload_tiers.py`,
   `sunnylink/uploader.py`, `sunnylink/utils.py`, `launch_env.sh`, `AGENTS.md`.
-- Unraid: the `comma` share, created in the Unraid web UI (browser; I ask you to log in if the browser isn't).
+- Unraid: the `openpilot` share, created in the Unraid web UI (browser; I ask you to log in if the browser isn't).
 
 ## Out of scope
 
@@ -73,7 +73,7 @@ Daystrom; the `ws_proxy_recv` fix.
 
 ## Implementation (one commit each)
 
-1. Create the `comma` share in the Unraid web UI.
+1. Create the `openpilot` share in the Unraid web UI.
 2. opcloud `drives.py` + wiring + test; pytest green in `opcloud-runtime`. **Venice** (`ask-venice.sh`) drafts
    `drives.py` and the test from this spec; I review, fit and commit.
 3. opcloud compose mount/env + docs; push, `docker compose up -d`, curl `/lan-hello` from the LAN.
@@ -103,7 +103,7 @@ second wrong draft. Over that, I stop and report.
 - opcloud pytest passes (existing 2 tests + the upload test).
 - sunnypilot `test_upload_tiers.py` passes on the device venv (`/usr/local/venv/bin/python -m pytest`).
 - `curl http://192.168.1.111:1391/lan-hello` → `{"service": "opcloud"}`.
-- On the device, at home: `/mnt/user/comma/2b289e178932856e/<route>--<seg>/` fills with `qlog.zst`, `rlog.zst`
+- On the device, at home: `/mnt/user/openpilot/2b289e178932856e/<route>--<seg>/` fills with `qlog.zst`, `rlog.zst`
   and the `.hevc`/`.ts` files; the swaglog shows `upload_success` events; sizes match the device's files.
 - The tethered and unmetered-away tiers are checked by running `allowed()` in the test (no drive needed).
   The first real tethered drive confirms that only qlog/crash/boot arrive.
