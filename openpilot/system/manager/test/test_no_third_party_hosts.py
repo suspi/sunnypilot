@@ -11,14 +11,11 @@ from openpilot.system.manager.process_config import managed_processes
 def test_no_comma_hosts_and_sunnylink_defaults_are_ours(monkeypatch):
   assert "uploader" not in managed_processes
   assert "manage_athenad" not in managed_processes
+  assert athenad.ATHENA_HOST == "ws://127.0.0.1:9"
+  assert sunnylinkd.SUNNYLINK_ATHENA_HOST == "wss://op.cashewbucket.dev/ws"
 
-  # fixed, whatever the environment says
+  # only the light modules are reloaded: athenad/sunnylinkd build module-level state other tests hold on to
   monkeypatch.setenv("API_HOST", "https://api.commadotai.com")
-  monkeypatch.setenv("ATHENA_HOST", "wss://athena.comma.ai")
-  for mod, host in ((comma_connect, "API_HOST"), (athenad, "ATHENA_HOST")):
-    assert "comma" not in getattr(importlib.reload(mod), host)
-
+  assert importlib.reload(comma_connect).API_HOST == "http://127.0.0.1:9"
   monkeypatch.delenv("SUNNYLINK_API_HOST", raising=False)
-  monkeypatch.delenv("SUNNYLINK_ATHENA_HOST", raising=False)
   assert importlib.reload(sunnylink_api).API_HOST == "https://op.cashewbucket.dev"
-  assert importlib.reload(sunnylinkd).SUNNYLINK_ATHENA_HOST == "wss://op.cashewbucket.dev/ws"
