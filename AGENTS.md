@@ -139,6 +139,8 @@ Answers given, no code. Read the transcript before re-deriving any of them.
    over the SSH proxy: note params + commit (revert `git checkout 4cdefa1`), `git fetch origin suspi` and check out
    f17f658d6 (Python/shell only, no rebuild), run `test_upload_tiers.py` with `/usr/local/venv/bin/python -m pytest`,
    set `EnableSunnylinkUploader=1`, reboot only if offroad, then watch `/mnt/user/openpilot/2b289e178932856e/` fill.
+   Check out `1588477b3` or later instead of 21f61ea: it adds high-res-video-first deletion (Python only), and its
+   `system/loggerd/tests/test_deleter.py` has only been run against stubs, never on the device; run it there too.
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
