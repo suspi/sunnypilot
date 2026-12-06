@@ -41,9 +41,9 @@ class TestAllowed:
       (UNMETERED, "2026-12-05--21-00-00--3", "rlog.zst", True),
       (HOME, "2026-12-05--21-00-00--3", "rlog.zst", True),
 
-      # qcamera.ts: home only
+      # qcamera.ts (low-res): unmetered and home only
       (TETHERED, "2026-12-05--21-00-00--3", "qcamera.ts", False),
-      (UNMETERED, "2026-12-05--21-00-00--3", "qcamera.ts", False),
+      (UNMETERED, "2026-12-05--21-00-00--3", "qcamera.ts", True),
       (HOME, "2026-12-05--21-00-00--3", "qcamera.ts", True),
 
       # fcamera.hevc: home only

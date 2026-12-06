@@ -2,7 +2,7 @@
 
 This module defines the network-tier policy used by suspi's offload
 uploader: on a tethered (metered) connection only non-video logs are sent,
-on any other unmetered connection rlog is additionally included, and on the
+on any other unmetered connection rlog and the low-res qcamera are added, and on the
 home LAN everything in the log directory is fair game.
 """
 
@@ -38,6 +38,9 @@ def allowed(tier: str, logdir: str, name: str) -> bool:
     return True
 
   if name in ("rlog", "rlog.zst"):
+    return tier in (UNMETERED, HOME)
+
+  if name == "qcamera.ts":
     return tier in (UNMETERED, HOME)
 
   if name in _VIDEO_NAMES:
