@@ -15,6 +15,10 @@ MIN_PERCENT = 10
 
 DELETE_LAST = ['boot', 'crash']
 
+# Full-resolution camera files go first, segment by segment, so the logs and the
+# low-res qcamera of a drive outlive its high-res video.
+HIRES_VIDEO_FILES = ('fcamera.hevc', 'ecamera.hevc', 'dcamera.hevc')
+
 PRESERVE_ATTR_NAME = 'user.preserve'
 PRESERVE_ATTR_VALUE = b'1'
 PRESERVE_COUNT = 5
@@ -47,6 +51,31 @@ def get_preserved_segments(dirs_by_creation: list[str]) -> set[str]:
   return preserved
 
 
+def delete_hires_video(dirs: list[str], preserved_dirs: set[str]) -> str | None:
+  """Delete the high-res video of the oldest deletable segment; return its path, or None if none is left."""
+  for d in dirs:
+    if d in DELETE_LAST or d in preserved_dirs:
+      continue
+    seg_path = os.path.join(Paths.log_root(), d)
+    try:
+      names = os.listdir(seg_path)
+    except OSError:
+      continue
+    if any(name.endswith(".lock") for name in names):
+      continue
+    videos = [n for n in names if n in HIRES_VIDEO_FILES]
+    if not videos:
+      continue
+    for name in videos:
+      try:
+        cloudlog.info(f"deleting {os.path.join(seg_path, name)}")
+        os.remove(os.path.join(seg_path, name))
+      except OSError:
+        cloudlog.exception(f"issue deleting {os.path.join(seg_path, name)}")
+    return seg_path
+  return None
+
+
 def deleter_step() -> tuple[bool, str | None]:
   out_of_bytes = get_available_bytes(default=MIN_BYTES + 1) < MIN_BYTES
   out_of_percent = get_available_percent(default=MIN_PERCENT + 1) < MIN_PERCENT
@@ -56,6 +85,10 @@ def deleter_step() -> tuple[bool, str | None]:
 
   dirs = listdir_by_creation(Paths.log_root())
   preserved_dirs = get_preserved_segments(dirs)
+
+  video_path = delete_hires_video(dirs, preserved_dirs)
+  if video_path is not None:
+    return True, video_path
 
   # remove the earliest directory we can
   for delete_dir in sorted(dirs, key=lambda d: (d in DELETE_LAST, d in preserved_dirs)):
@@ -81,6 +114,10 @@ def deleter_thread(exit_event: threading.Event):
     if out_of_percent or out_of_bytes:
       dirs = listdir_by_creation(Paths.log_root())
       preserved_dirs = get_preserved_segments(dirs)
+
+      if delete_hires_video(dirs, preserved_dirs) is not None:
+        exit_event.wait(.1)
+        continue
 
       # remove the earliest directory we can
       for delete_dir in sorted(dirs, key=lambda d: (d in DELETE_LAST, d in preserved_dirs)):

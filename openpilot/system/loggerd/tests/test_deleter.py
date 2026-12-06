@@ -18,7 +18,8 @@ class TestDeleter(UploaderTestCase):
     return self.fake_stats
 
   def setup_method(self):
-    self.f_type = "fcamera.hevc"
+    # whole-segment order tests use a log file; high-res video is deleted ahead of them (test_hires_video_first)
+    self.f_type = "rlog.zst"
     super().openpilot_setup_method()
     self.fake_stats = Stats(f_bavail=0, f_blocks=10, f_frsize=4096)
     deleter.os.statvfs = self.fake_statvfs  # ty: ignore[invalid-assignment]  # test double
@@ -78,3 +79,18 @@ class TestDeleter(UploaderTestCase):
 
     assert deleter.deleter_step() == (True, None)
     assert f_path.exists(), "File deleted when locked"
+
+  def test_hires_video_first(self):
+    old = [self.make_file_with_data(self.seg_format.format(0), fn) for fn in ("fcamera.hevc", "ecamera.hevc", "qcamera.ts", "rlog.zst")]
+    new = [self.make_file_with_data(self.seg_format.format(1), fn) for fn in ("fcamera.hevc", "rlog.zst")]
+
+    assert deleter.deleter_step() == (True, str(old[0].parent))
+    assert [f.exists() for f in old] == [False, False, True, True]
+    assert all(f.exists() for f in new)
+
+    assert deleter.deleter_step() == (True, str(new[0].parent))
+    assert not new[0].exists() and new[1].exists()
+
+    # no high-res video left: the oldest whole segment goes
+    assert deleter.deleter_step() == (True, str(old[0].parent))
+    assert not old[0].parent.exists() and new[1].exists()
