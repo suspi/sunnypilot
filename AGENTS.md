@@ -1,6 +1,6 @@
 # AGENTS.md — sunnypilot (suspi fork)
 
-_Last verified: 2026-11-30_
+_Last verified: 2026-12-06_
 
 Resumable state snapshot. Rewritten in place, not a log; history is `git log`.
 
@@ -33,7 +33,7 @@ Also valued from jvePilot:
 
 ## Current state
 
-- Branch `suspi` (tracks `origin/suspi`), HEAD `9f15002a5`. opendbc is the `opendbc_repo` submodule on its own
+- Branch `suspi` (tracks `origin/suspi`), HEAD `4cdefa181`. opendbc is the `opendbc_repo` submodule on its own
   `suspi` branch, pinned at d4a8cd9. The other submodules are not checked out in this clone.
 - This is the build that runs on the device. The switchable-builds feature was removed at the user's request
   (plan `docs/plans/2026-11-26_1451_plan-three-switchable-builds-on-the-comma-3x-with-fallback-t.md` in
@@ -54,8 +54,11 @@ Also valued from jvePilot:
   `/data/scons_cache/config.lock`, and every later boot then fails with `SConsLockFailure`. `/data/continue.sh`
   deletes that lock before launching and logs each removal to `/data/scons_lock_cleanup.log`. Keep the lock cleanup
   if the script is rewritten. The original is in `/data/continue.sh.bak-2026-11-14`.
-- `/data/openpilot/prebuilt` is dated 2026-11-27, so every boot since has skipped compilation and run that old
-  build (session 552b940f). Today's source is not on the device until that file is deleted and the device reboots.
+- _(verified 2026-12-06)_ The checkout is detached at `4cdefa1` (the plannerd fix). `prebuilt` was recreated on
+  2026-12-06 after a full build at `ab863a3`; nothing compiled changed after that, so it is valid. A C++/params
+  change needs `rm /data/openpilot/prebuilt` and a reboot. openpilot's Python is `/usr/local/venv/bin/python`.
+- **Remote SSH, anywhere the 3X has internet:** `ssh -p 1392 comma@192.168.1.111` (tailnet 100.85.12.100), through
+  opcloud's SSH proxy (suspi/opcloud README). On the LAN, `ssh comma@192.168.1.247` still works.
 - Slot `_b` holds AGNOS 11.13 with its stored hash zeroed, so it will not verify. Getting back to 11.13 means a
   download. Slot b is also not a safe QDL target after a failed update (2026-11-27, handoff 8ff7bbb0); flash.comma.ai
   erases every LUN except the GPTs and persist (commaai/flash manager.js:335-370).
@@ -86,7 +89,10 @@ Also valued from jvePilot:
 ## Current focus _(verified 2026-11-30)_
 
 **jvePilot features**: all plan steps committed and reviewed (054b06644 … e193835b1; `docs/JVEPILOT.md`). The safety
-rule passes its tests on the device. Nothing has been driven yet.
+rule passes its tests on the device. The 3X could not engage: plannerd crashed on its first update in every drive
+(Slow in Curves read the deprecated `selfdriveState.experimentalMode`). Fixed in `4cdefa181` and running on the device
+since 2026-12-06; a one-update planner check on the device passes (`/workspace/work/c3x-plannerd/planner_smoke.py`).
+Engagement itself is not yet confirmed in the car.
 
 **Self-hosted sunnylink** at `op.cashewbucket.dev` (plan
 `docs/plans/2026-11-30_1355_plan-self-hosted-sunnylink-endpoint-at-op-cashewbucket-dev-r.md`, commits 5abff2f8c,
@@ -126,14 +132,11 @@ Answers given, no code. Read the transcript before re-deriving any of them.
 
 ## Next actions
 
-1. Delete `/data/openpilot/prebuilt` and reboot, so the device builds today's source. **Done 2026-12-01: the
-   marker is deleted** (device reachable over SSH). It regenerates on the next boot: `manager.py` recreates it
-   after the build when `QuickBootToggle` is on (it is, on the device; `openpilot/system/manager/manager.py:45-47`).
-   Still to confirm on the device: the settings UI boots, the sunnylink flag, and the prebuilt-fallback firing
-   when `manager.py` dies.
-2. Drive-check the jvePilot features.
+1. Confirm the 3X engages on `4cdefa1` (no `process_not_running` for plannerd), then drive-check the jvePilot
+   features. Still unconfirmed too: the prebuilt-fallback firing when `manager.py` dies.
+2. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
+   in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
-4. The user asked for a remote SSH proxy through `op.cashewbucket.dev` (session 64f42d59). Not started.
 
 ## Do not
 
