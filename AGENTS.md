@@ -135,9 +135,9 @@ Answers given, no code. Read the transcript before re-deriving any of them.
 1. Confirm the 3X engages on `4cdefa1` (no `process_not_running` for plannerd), then drive-check the jvePilot
    features. Still unconfirmed too: the prebuilt-fallback firing when `manager.py` dies.
 2. **Drive datastore rollout** (plan `docs/plans/2026-12-05_2154_plan-drive-datastore-on-daystrom-offloaded-from-the-3x-by-ne.md`,
-   code 21f61eada; server side live in opcloud): once the `openpilot` share is mounted in opcloud and the 3X is online,
+   code 21f61eada + f17f658d6; server side live in opcloud, share mounted): once the 3X is online,
    over the SSH proxy: note params + commit (revert `git checkout 4cdefa1`), `git fetch origin suspi` and check out
-   21f61ea (Python/shell only, no rebuild), run `test_upload_tiers.py` with `/usr/local/venv/bin/python -m pytest`,
+   f17f658d6 (Python/shell only, no rebuild), run `test_upload_tiers.py` with `/usr/local/venv/bin/python -m pytest`,
    set `EnableSunnylinkUploader=1`, reboot only if offroad, then watch `/mnt/user/openpilot/2b289e178932856e/` fill.
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
