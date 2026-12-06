@@ -138,19 +138,21 @@ Answers given, no code. Read the transcript before re-deriving any of them.
    rebuild): engaged under 39 mph should show an orange border and no banner.
 2. **Drive datastore rollout** (plan `docs/plans/2026-12-05_2154_plan-drive-datastore-on-daystrom-offloaded-from-the-3x-by-ne.md`;
    server side live in opcloud, share mounted).
-   - _(2026-12-06 06:5x UTC)_ The 3X's checkout is detached at `0d17e04` (tier offload, video-first deleter,
-     tethered tier by subnet 889cf0c24, and d974597a2's orange frame); Python/shell only, `prebuilt` kept. It runs
-     from the **next boot**. Was `4cdefa1` (revert `git checkout 4cdefa1`); log in `/data/rollout-20261206.log`.
-   - `test_upload_tiers.py` passed on the device (pytest 8.3.5 in `/data/pytest-lib`, run with
-     `PYTHONPATH=/data/pytest-lib`; the venv is read-only and has no pytest).
-   - Left: once a boot has `GitCommit` 0d17e04 or later, set `EnableSunnylinkUploader=1` (not before: a running
-     manager would start the uploader without `SUNNYLINK_TETHER_SUBNETS`, which only launch_env.sh at boot sets),
-     check the tier on the hotspot, then watch `/mnt/user/openpilot/2b289e178932856e/` fill at home.
+   - _(2026-12-06 07:5x UTC)_ The 3X boots `0d17e04` (since 07:19); `EnableSunnylinkUploader=1`. On the hotspot
+     (`10.113.146.17`) the sunnylink uploader picks the tethered tier: 118 uploads, all `boot/`, `metered=True`,
+     arriving in opcloud. The 3X cannot reach `192.168.1.111` from the hotspot (`lan-hello` timed out), so the phone's
+     Tailscale does not carry hotspot traffic and the home check stays false there. Revert: `git checkout 4cdefa1`,
+     flag off; log in `/data/rollout-20261206.log`.
+   - Set params from a shell with `put_bool(..., block=True)`: without it the write lands later and an immediate
+     read-back returns the old value.
+   - Left: at home, watch `/mnt/user/openpilot/2b289e178932856e/` get rlog and full video over the LAN.
    - Left: re-run `system/loggerd/tests/test_deleter.py` on the device **with `LOG_ROOT` set to an empty temp dir**
-     (see Do not).
-   - Home Wi-Fi and the phone hotspot are both SSID `TSSEN` (saved connection `metered` unset), so only the subnet
-     rule keeps the hotspot tethered. Hotspot gave `10.113.146.17/24`; add a new subnet to
-     `SUNNYLINK_TETHER_SUBNETS` if the phone picks one (the user chose listed subnets over "every non-home address").
+     (see Do not). `test_upload_tiers.py` passed there (pytest 8.3.5 in `/data/pytest-lib`, `PYTHONPATH=/data/pytest-lib`).
+   - Open (user's call): the **stock** uploader (`daemon: uploader`, to comma's API; `OnroadUploads` on) sends qlog and
+     qcamera over the hotspot too, because `deviceState.networkMetered` is SSID-based and TSSEN is unmarked. Moving
+     the subnet rule into `get_network_metered` (`common/hardware/comma/hardware.py:209`) would fix both uploaders.
+   - Home Wi-Fi and the phone hotspot are both SSID `TSSEN`; add a new hotspot subnet to `SUNNYLINK_TETHER_SUBNETS`
+     if the phone picks one (the user chose listed subnets over "every non-home address").
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
