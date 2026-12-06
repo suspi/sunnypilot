@@ -134,6 +134,8 @@ Answers given, no code. Read the transcript before re-deriving any of them.
 
 1. Confirm the 3X engages on `4cdefa1` (no `process_not_running` for plannerd), then drive-check the jvePilot
    features. Still unconfirmed too: the prebuilt-fallback firing when `manager.py` dies.
+   Also check the orange frame that replaced the "Steer Assist Unavailable Below 39 mph" banner (Python only, no
+   rebuild): engaged under 39 mph should show an orange border and no banner.
 2. **Drive datastore rollout** (plan `docs/plans/2026-12-05_2154_plan-drive-datastore-on-daystrom-offloaded-from-the-3x-by-ne.md`;
    server side live in opcloud, share mounted). Target **`889cf0c24` or later**: tier offload (21f61eada, f17f658d6),
    high-res-video-first deletion (1588477b3), and the tethered tier by IP subnet (889cf0c24). Python/shell only, no
