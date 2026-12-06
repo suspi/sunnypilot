@@ -18,7 +18,7 @@ The user wants every drive kept on Daystrom, offloaded in three tiers:
 
 | Network (as the device sees it) | What uploads |
 |---|---|
-| Tethered: `deviceState.networkMetered` true (Wi-Fi marked metered in the 3X's network settings, `common/hardware/comma/hardware.py:216-234`) | non-video logs only: `qlog`, `crash/`, `boot/` |
+| Tethered: `deviceState.networkMetered` true (Wi-Fi marked metered in the 3X's network settings, `common/hardware/comma/hardware.py:216-234`), or the device's IPv4 address is in `SUNNYLINK_TETHER_SUBNETS` | non-video logs only: `qlog`, `crash/`, `boot/` |
 | Other unmetered internet | the above + `rlog` + low-res `qcamera.ts` |
 | Home LAN (opcloud reachable at its LAN address) | everything, including `qcamera.ts`, `fcamera.hevc`, `ecamera.hevc`, `dcamera.hevc`, sent over the LAN |
 
@@ -53,6 +53,12 @@ Storage: a new Unraid share `/mnt/user/openpilot`.
     (limited by the tier).
   - `launch_env.sh`: `SUNNYLINK_LAN_HOST=http://192.168.1.111:1391`.
   - On the device: `EnableSunnylinkUploader=1` (its Settings toggle exists, `ui/sunnypilot/layouts/settings/sunnylink.py:181`).
+- **Decided (2026-12-06):** tethering is detected by IP address, not by SSID. The home Wi-Fi and the phone hotspot
+  share the SSID `TSSEN`, so a per-SSID metered flag cannot tell them apart. `launch_env.sh` sets
+  `SUNNYLINK_TETHER_SUBNETS` (comma-separated CIDRs, first `10.113.146.0/24`, the hotspot's subnet on 2026-12-06);
+  the uploader treats an address inside one of them as metered, checked with the home check (60 s cache). The
+  user chose a listed subnet over "every non-home address is tethered"; if the phone picks a new hotspot subnet,
+  add it to the list.
 - **Decided (2026-12-05):** the "other unmetered internet" tier also uploads the low-res `qcamera.ts`; full-res
   video stays home-only.
 
