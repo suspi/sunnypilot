@@ -145,9 +145,10 @@ Answers given, no code. Read the transcript before re-deriving any of them.
    rebuild): engaged under 39 mph should show an orange border and no banner.
 1. **ACC cancels itself on the highway** _(verified 2026-12-06)_: twice on route `0000028b--cf2a53ec50` (segs 27 and
    34, ~70 mph) the car turned ACC off with no cancel press; steering stayed on
-   (`docs/research/2026-12-06_0157_acc-self-cancels-drive-0000028b.md`). Next: when the 3X is on the LAN, copy the
-   rlogs of segs 27 and 34 to Daystrom first (the device deletes oldest drives), then decode `CRUISE_BUTTONS`
-   (wheel vs our `sendcan`) and DAS_3/DAS_4 around each drop. Suspect: Auto Follow / ICBM button frames.
+   (`docs/research/2026-12-06_0157_acc-self-cancels-drive-0000028b.md`, rlogs copied to
+   `/workspace/work/suspipilot-drive/`). Each drop came about 0.1 s after an ICBM Decel burst while ICBM was hunting
+   (set speed flapping 68-71 mph). That is not proven as the cause: seg 33 hunted harder without a drop. Next (the
+   user's call): a test drive with `JvePilotPlanAcc` off, and/or hysteresis on the planned set speed.
 1. **Slow down on `steerSaturated`** (user wants it, future): when "Turn Exceeds Steering Limit" shows, ACC holds or
    raises speed, so the user cancels by hand (01:21:56 on the same route). Slow in Curves is on
    (`docs/JVEPILOT.md:22`) and did not prevent it.

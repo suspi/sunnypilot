@@ -37,14 +37,37 @@ Caveat: qlog keeps about 1 in 10 carState messages, so a `buttonEvents` entry ca
 - None of this drive reached the Daystrom datastore (`/mnt/user/openpilot/2b289e178932856e/` holds only `boot/`):
   the van parked out of LAN range, so the rlogs exist only on the 3X.
 
+### rlog decode (segs 26, 27, 33, 34, 36, 37)
+
+Copied to `/workspace/work/suspipilot-drive/0000028b--cf2a53ec50/<seg>/` (rlog, qlog, qcamera). Decoders, run on
+the 3X: `acc_drop_can.py` (output `acc-drop-can.txt`) and `icbm_hunt_stats.py` (output `icbm-hunt-stats.txt`), same
+folder.
+
+- Both self-cancels have the same sequence. For 3 s before, ICBM sends alternating Accel/Decel presses every
+  0.1-0.3 s, and the car's set speed (DAS_4 `ACC_SET_SPEED_MPH`) flaps 68-71 mph. About 0.1 s after a Decel burst,
+  DAS_4 goes `ACC_STATE` 4→3 with `ACC_FAULTED=1` and `ACC_DISTANCE_CONFIG_2` 3→1 (seg 27 at −0.405 s, seg 34 at
+  −0.505 s). DAS_3 `ACC_ACTIVE` goes 0 about 0.4-0.5 s later, and openpilot follows.
+- No wheel button is pressed in either window, and every `CRUISE_BUTTONS` frame has a valid checksum.
+- Auto Follow is a reaction, not the trigger. It sees the "1 bar" DAS_4 reports while ACC leaves the engaged state
+  and presses `ACC_Distance_Inc` until DAS_3 drops.
+- DAS_4 `ACC_FAULTED` is not a fault flag. It rises at every ACC disengage, including the driver's cancels (seg 27
+  1670.4 s, seg 37 2262.3 s).
+- The hunting alone does not cause drops. Seg 33 has 156 presses and 125 Accel/Decel reversals (up to 17 in 3 s)
+  with no drop, while segs 27 and 34 have 52 and 81 presses.
+- Our frames reuse the wheel's counter by design: offsets `[1, 1, 0, None]` put two frames with the same counter on
+  the bus in every burst, e.g. seg 34 ours ctr 0 (Decel), wheel ctr 0 (no press), ours ctr 0 again, 0.07 s before
+  the state change. That happens on every burst, not only before drops.
+
 ## Implications
 
-The self-cancels come from the car side of the bus: either the ACC module dropping out by itself, or our spoofed
-button frames upsetting it. They cannot be told apart from the qlog.
+Nothing on the bus explains the two drops by itself. ACC left the engaged state on its own, with no driver input,
+right after one of our Decel bursts, in a drive where ICBM sends hundreds of bursts. That is consistent with the
+spoofed buttons occasionally upsetting the ACC module, but it is not proven. The hunting is a defect either way:
+the set speed flaps 2-3 mph several times a second.
 
 ## Open questions
 
-- In the rlog of segs 27 and 34: what did the wheel's `CRUISE_BUTTONS` and our `sendcan` frames carry in the second
-  before the drop (counter clashes, a distance or speed press), and what do DAS_3/DAS_4 say about ACC state?
-- Does a second self-cancel line up with an Auto Follow distance change or an ICBM press? If yes, test a drive with
-  Auto Follow off.
+- Does a drive with "ACC follows openpilot" (`JvePilotPlanAcc`) off have no self-cancels? That is the cleanest test.
+- Would hysteresis on the planned set speed stop the 68-71 mph flapping, and does that also soften the braking the
+  user finds abrupt? The link to the braking is not measured.
+- How did jvePilot pace `hybrid_acc_button` presses (rate, counter offsets) compared with this port?
