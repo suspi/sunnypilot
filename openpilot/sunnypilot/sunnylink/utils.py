@@ -23,8 +23,9 @@ def sunnylink_ready(params=None) -> bool:
 
 
 def use_sunnylink_uploader(params) -> bool:
-  """Check if the device is ready to use Sunnylink and the uploader is enabled."""
-  return not params.get_bool("NetworkMetered") and sunnylink_ready(params) and params.get_bool("EnableSunnylinkUploader")
+  """Check if the device is ready to use Sunnylink and the uploader is enabled.
+  suspi: runs on metered networks too; the uploader limits what it sends by tier (upload_tiers.py)."""
+  return sunnylink_ready(params) and params.get_bool("EnableSunnylinkUploader")
 
 
 def sunnylink_need_register(params=None) -> bool:

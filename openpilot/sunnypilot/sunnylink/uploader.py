@@ -6,12 +6,12 @@ import requests
 import threading
 import time
 import traceback
-import datetime
 from collections.abc import Iterator
 
 from openpilot.cereal import log
 import openpilot.cereal.messaging as messaging
 from openpilot.sunnypilot.sunnylink.api import SunnylinkApi
+from openpilot.sunnypilot.sunnylink import upload_tiers
 from openpilot.common.utils import get_upload_stream
 from openpilot.common.params import Params
 from openpilot.common.realtime import set_core_affinity
@@ -32,6 +32,9 @@ MAX_UPLOAD_SIZES = {
 allow_sleep = bool(os.getenv("UPLOADER_SLEEP", "1"))
 force_wifi = os.getenv("FORCEWIFI") is not None
 fake_upload = os.getenv("FAKEUPLOAD") is not None
+# suspi: opcloud on the home LAN. Reachable (GET /lan-hello) = home tier: everything uploads, over the LAN.
+LAN_HOST = os.getenv("SUNNYLINK_LAN_HOST", "")
+HOME_CHECK_S = 60
 
 
 class FakeRequest:
@@ -84,13 +87,27 @@ class Uploader:
     # stats for last successfully uploaded file
     self.last_filename = ""
 
-    self.immediate_folders = ["crash/", "boot/"]
-    self.immediate_priority = {"qlog": 0, "qlog.zst": 0, "qcamera.ts": 1}
+    # suspi: what uploads depends on the network tier (upload_tiers.py), not on comma's qlog/qcamera-only pick
+    self.lan_api = SunnylinkApi(dongle_id)
+    self.lan_api.api_host = LAN_HOST
+    self._home = False
+    self._home_checked = -HOME_CHECK_S
 
-  def list_upload_files(self, metered: bool) -> Iterator[tuple[str, str, str]]:
-    r = self.params.get("AthenadRecentlyViewedRoutes")
-    requested_routes = [] if r is None else [route for route in r.split(",") if route]
+  def at_home(self) -> bool:
+    """opcloud answers on the LAN host. Cached for HOME_CHECK_S."""
+    if not LAN_HOST:
+      return False
+    now = time.monotonic()
+    if now - self._home_checked >= HOME_CHECK_S:
+      self._home_checked = now
+      try:
+        r = requests.get(f"{LAN_HOST}/lan-hello", timeout=2)
+        self._home = r.ok and r.json().get("service") == "opcloud"
+      except Exception:
+        self._home = False
+    return self._home
 
+  def list_upload_files(self, tier: str) -> Iterator[tuple[str, str, str]]:
     for logdir in listdir_by_creation(self.root):
       path = os.path.join(self.root, logdir)
       try:
@@ -101,12 +118,13 @@ class Uploader:
       if any(name.endswith(".lock") for name in names):
         continue
 
-      for name in sorted(names, key=lambda n: self.immediate_priority.get(n, 1000)):
+      for name in names:
+        if not upload_tiers.allowed(tier, logdir, name):
+          continue
         key = os.path.join(logdir, name)
         fn = os.path.join(path, name)
         # skip files already uploaded
         try:
-          ctime = os.path.getctime(fn)
           is_uploaded = getxattr(fn, UPLOAD_ATTR_NAME) == UPLOAD_ATTR_VALUE
         except OSError:
           cloudlog.event("uploader_getxattr_failed", key=key, fn=fn)
@@ -115,36 +133,19 @@ class Uploader:
         if is_uploaded:
           continue
 
-        # limit uploading on metered connections
-        if metered:
-          dt = datetime.timedelta(hours=12)
-          if logdir in self.immediate_folders and (datetime.datetime.now() - datetime.datetime.fromtimestamp(ctime)) < dt:
-            continue
-
-          if name == "qcamera.ts" and not any(logdir.startswith(r.split('|')[-1]) for r in requested_routes):
-            continue
-
         yield name, key, fn
 
-  def next_file_to_upload(self, metered: bool) -> tuple[str, str, str] | None:
-    upload_files = list(self.list_upload_files(metered))
+  def next_file_to_upload(self, tier: str) -> tuple[str, str, str] | None:
+    # lowest priority first; ties keep creation order (oldest segment first)
+    return min(self.list_upload_files(tier), key=lambda f: upload_tiers.priority(os.path.dirname(f[1]), f[0]), default=None)
 
-    for name, key, fn in upload_files:
-      if any(f in fn for f in self.immediate_folders):
-        return name, key, fn
-
-    for name, key, fn in upload_files:
-      if name in self.immediate_priority:
-        return name, key, fn
-
-    return None
-
-  def do_upload(self, key: str, fn: str):
-    url_resp = self.api.get(
+  def do_upload(self, key: str, fn: str, home: bool = False):
+    api = self.lan_api if home else self.api
+    url_resp = api.get(
       f"device/{self.dongle_id}/upload_url/",
       timeout=10,
       path=key,
-      access_token=self.api.get_token(),
+      access_token=api.get_token(),
     )
     if url_resp.status_code == 412:
       return url_resp
@@ -167,7 +168,7 @@ class Uploader:
       if stream:
         stream.close()
 
-  def upload(self, name: str, key: str, fn: str, network_type: int, metered: bool) -> bool:
+  def upload(self, name: str, key: str, fn: str, network_type: int, metered: bool, home: bool = False) -> bool:
     try:
       sz = os.path.getsize(fn)
     except OSError:
@@ -188,7 +189,7 @@ class Uploader:
       stat = None
       last_exc = None
       try:
-        stat = self.do_upload(key, fn)
+        stat = self.do_upload(key, fn, home)
       except Exception as e:
         last_exc = (e, traceback.format_exc())
 
@@ -222,7 +223,8 @@ class Uploader:
 
 
   def step(self, network_type: int, metered: bool) -> bool | None:
-    d = self.next_file_to_upload(metered)
+    home = self.at_home()
+    d = self.next_file_to_upload(upload_tiers.tier(metered, home))
     if d is None:
       return None
 
@@ -232,7 +234,7 @@ class Uploader:
     if key.endswith(('qlog', 'rlog')) or (key.startswith('boot/') and not key.endswith('.zst')):
       key += ".zst"
 
-    return self.upload(name, key, fn, network_type, metered)
+    return self.upload(name, key, fn, network_type, metered, home)
 
 
 def main(exit_event: threading.Event | None = None) -> None:

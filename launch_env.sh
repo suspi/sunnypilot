@@ -24,3 +24,5 @@ export STAGING_ROOT="/data/safe_staging"
 # self-hosted sunnylink endpoint (suspi/opcloud on daystrom)
 export SUNNYLINK_API_HOST="https://op.cashewbucket.dev"
 export SUNNYLINK_ATHENA_HOST="wss://op.cashewbucket.dev/ws"
+# suspi: opcloud on the home LAN; reachable = upload everything over the LAN (sunnylink/uploader.py)
+export SUNNYLINK_LAN_HOST="http://192.168.1.111:1391"
