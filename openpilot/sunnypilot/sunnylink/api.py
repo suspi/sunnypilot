@@ -11,7 +11,8 @@ from openpilot.common.params import Params
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.hardware.hw import Paths
 
-API_HOST = os.getenv('SUNNYLINK_API_HOST', 'https://stg.api.sunnypilot.ai')
+# suspi: default to our own server (opcloud), so a missing env var never reaches sunnypilot's
+API_HOST = os.getenv('SUNNYLINK_API_HOST', 'https://op.cashewbucket.dev')
 UNREGISTERED_SUNNYLINK_DONGLE_ID = "UnregisteredDevice"
 MAX_RETRIES = 6
 CRASH_LOG_DIR = Paths.crash_log_root()
