@@ -87,8 +87,8 @@ class ChryslerSettings(BrandSettings):
 
   def update_settings(self):
     enabled = ui_state.params.get_bool("JvePilotEnabled")
-    offroad = ui_state.is_offroad()
-    self.master.action_item.set_enabled(offroad)
+    # suspi: editable onroad too; settings read at car start apply after a reboot
+    self.master.action_item.set_enabled(True)
     for item in self.sub:
       item.set_visible(enabled)
-      item.action_item.set_enabled(offroad)
+      item.action_item.set_enabled(True)

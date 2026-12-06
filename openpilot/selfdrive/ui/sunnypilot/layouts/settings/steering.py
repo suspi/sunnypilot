@@ -127,8 +127,8 @@ class SteeringLayout(Widget):
     else:
       self._mads_toggle.set_description(f"<b>{self._mads_check_compat_desc}</b><br><br>{self._mads_base_desc}")
 
-    self._mads_toggle.action_item.set_enabled(ui_state.is_offroad())
-    self._mads_settings_button.action_item.set_enabled(ui_state.is_offroad() and self._mads_toggle.action_item.get_state())
+    self._mads_toggle.action_item.set_enabled(True)  # suspi: editable onroad, applies after a reboot
+    self._mads_settings_button.action_item.set_enabled(self._mads_toggle.action_item.get_state())
     self._blinker_control_options.set_visible(self._blinker_control_toggle.action_item.get_state())
     self._blinker_reengage_delay.set_visible(self._blinker_control_toggle.action_item.get_state())
 
@@ -140,8 +140,8 @@ class SteeringLayout(Widget):
       enforce_torque_enabled = False
       nnlc_enabled = False
     jerk_aware_enabled = ui_state.params.get_bool("LateralJerkTorqueController")
-    self._nnlc_toggle.action_item.set_enabled(ui_state.is_offroad() and torque_allowed and not enforce_torque_enabled and not jerk_aware_enabled)
-    self._torque_control_toggle.action_item.set_enabled(ui_state.is_offroad() and torque_allowed and not nnlc_enabled)
+    self._nnlc_toggle.action_item.set_enabled(torque_allowed and not enforce_torque_enabled and not jerk_aware_enabled)
+    self._torque_control_toggle.action_item.set_enabled(torque_allowed and not nnlc_enabled)
     self._torque_customization_button.action_item.set_enabled(self._torque_control_toggle.action_item.get_state())
 
   def _render(self, rect):

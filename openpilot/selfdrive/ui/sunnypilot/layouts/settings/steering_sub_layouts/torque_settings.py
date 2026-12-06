@@ -116,19 +116,19 @@ class TorqueSettingsLayout(Widget):
   def _update_state(self):
     super()._update_state()
     nnlc_enabled = ui_state.params.get_bool("NeuralNetworkLateralControl")
-    self._jerk_aware_toggle.action_item.set_enabled(ui_state.is_offroad() and not nnlc_enabled)
+    self._jerk_aware_toggle.action_item.set_enabled(not nnlc_enabled)  # suspi: editable onroad
     if not ui_state.params.get_bool("LiveTorqueParamsToggle"):
       ui_state.params.remove("LiveTorqueParamsRelaxedToggle")
       self._relaxed_tune_toggle.action_item.set_state(False)
-    self._self_tune_toggle.action_item.set_enabled(ui_state.is_offroad())
-    self._relaxed_tune_toggle.action_item.set_enabled(ui_state.is_offroad() and self._self_tune_toggle.action_item.get_state())
-    self._custom_tune_toggle.action_item.set_enabled(ui_state.is_offroad())
+    self._self_tune_toggle.action_item.set_enabled(True)
+    self._relaxed_tune_toggle.action_item.set_enabled(self._self_tune_toggle.action_item.get_state())
+    self._custom_tune_toggle.action_item.set_enabled(True)
     custom_tune_enabled = self._custom_tune_toggle.action_item.get_state()
     self._torque_prams_override_toggle.set_visible(custom_tune_enabled)
     self._torque_lat_accel_factor.set_visible(custom_tune_enabled)
     self._torque_friction.set_visible(custom_tune_enabled)
 
-    self._torque_prams_override_toggle.action_item.set_enabled(ui_state.is_offroad())
+    self._torque_prams_override_toggle.action_item.set_enabled(True)
     sliders_enabled = self._torque_prams_override_toggle.action_item.get_state() or ui_state.is_offroad()
     self._torque_lat_accel_factor.action_item.set_enabled(sliders_enabled)
     self._torque_friction.action_item.set_enabled(sliders_enabled)

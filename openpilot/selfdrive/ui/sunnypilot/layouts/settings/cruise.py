@@ -125,7 +125,7 @@ class CruiseLayout(Widget):
       has_long = ui_state.has_longitudinal_control
 
       if ui_state.CP_SP.intelligentCruiseButtonManagementAvailable and not has_long:
-        self.icbm_toggle.action_item.set_enabled(ui_state.is_offroad())
+        self.icbm_toggle.action_item.set_enabled(True)  # suspi: editable onroad, applies after a reboot
         self.icbm_toggle.set_description(tr(ICBM_DESC))
       else:
         ui_state.params.remove("IntelligentCruiseButtonManagement")
@@ -146,7 +146,7 @@ class CruiseLayout(Widget):
       self.accel_boost_toggle.action_item.set_enabled(has_long)
 
       if has_long or has_icbm:
-        self.custom_acc_toggle.action_item.set_enabled(((has_long and not ui_state.CP.pcmCruise) or has_icbm) and ui_state.is_offroad())
+        self.custom_acc_toggle.action_item.set_enabled(((has_long and not ui_state.CP.pcmCruise) or has_icbm))
         self.scc_v_toggle.action_item.set_enabled(True)
         self.scc_m_toggle.action_item.set_enabled(True)
       else:
