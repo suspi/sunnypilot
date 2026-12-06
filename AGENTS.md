@@ -168,10 +168,14 @@ Answers given, no code. Read the transcript before re-deriving any of them.
      the subnet rule into `get_network_metered` (`common/hardware/comma/hardware.py:209`) would fix both uploaders.
    - Home Wi-Fi and the phone hotspot are both SSID `TSSEN`; add a new hotspot subnet to `SUNNYLINK_TETHER_SUBNETS`
      if the phone picks one (the user chose listed subnets over "every non-home address").
-3. **No-comma rollout on the 3X** _(2026-12-06 09:05 UTC)_: `OnroadUploads=0` (was 1; the stock uploader stopped
-   onroad), checkout `00311bc` (runs from the next boot), `test_no_third_party_hosts.py` 1 passed on the device.
-   Left: after that boot, confirm no `openpilot.system.loggerd.uploader` process and no new `daemon: uploader`
-   swaglog events.
+3. **No-comma rollout on the 3X: done** _(2026-12-06 10:12 UTC)_. Booted on `00311bc`: no
+   `openpilot.system.loggerd.uploader` or athenad process, no `daemon: uploader` swaglog events since boot,
+   `test_no_third_party_hosts.py` 1 passed on the device. `OnroadUploads` is 0 (harmless now).
+   - At home the sunnylink uploader uploads over the LAN (PUTs from 192.168.1.247): 774 boot logs and qlogs first, in
+     priority order; rlog and full video follow. Left: confirm rlog/fcamera arrive in
+     `/mnt/user/openpilot/2b289e178932856e/` (in opcloud: `/drives/...`).
+   - The UI logs `params: unknown key 'OpenpilotEnabledToggleLock'` (`toggles.py:139` asks for `param + "Lock"` for
+     every toggle); old (logged on ab863a3 too) and harmless (safe default).
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
