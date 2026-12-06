@@ -1,8 +1,7 @@
-import os
-
 from openpilot.common.api.base import BaseApi
 
-API_HOST = os.getenv('API_HOST', 'https://api.commadotai.com')
+# suspi: nothing talks to comma.ai. A dead local port (connection refused at once); env cannot re-enable it.
+API_HOST = 'http://127.0.0.1:9'
 
 
 class CommaConnectApi(BaseApi):
