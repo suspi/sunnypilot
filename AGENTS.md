@@ -147,8 +147,16 @@ Answers given, no code. Read the transcript before re-deriving any of them.
    34, ~70 mph) the car turned ACC off with no cancel press; steering stayed on
    (`docs/research/2026-12-06_0157_acc-self-cancels-drive-0000028b.md`, rlogs copied to
    `/workspace/work/suspipilot-drive/`). Each drop came about 0.1 s after an ICBM Decel burst while ICBM was hunting
-   (set speed flapping 68-71 mph). That is not proven as the cause: seg 33 hunted harder without a drop. Next (the
-   user's call): a test drive with `JvePilotPlanAcc` off, and/or hysteresis on the planned set speed.
+   (set speed flapping 68-71 mph). That is not proven as the cause: seg 33 hunted harder without a drop.
+   - Diagnostic logging is checked out on the 3X at `63fbbfec0` and runs from the next boot (plan
+     `docs/plans/2026-12-06_0353_plan-diagnostic-logging-for-acc-self-cancels-and-icbm-set-sp.md`).
+     - 52e002bd4: `selfdriveStateSP.intelligentCruiseButtonManagement` now carries the inputs behind each ICBM press
+       (planMean, planExtend, targetFuture, throttleAllowed/throttleProb, targetHyst, ecoCap, vCruiseCap, targetMs,
+       vCruiseCluster).
+     - 07d9433d0 and 63fbbfec0: every ACC drop writes an `acc_drop` logMessage with a cause (`self`,
+       `cancel_button`, `brake` or `main_off`). A `self` drop at >= 10 m/s sets `user.preserve` on its segment.
+   - Next drive: check the new fields are present in the qlog, find the `acc_drop` events, and on a `self` drop read
+     the press inputs. Then the user decides on a `JvePilotPlanAcc`-off test drive and/or hysteresis on the way up.
 1. **Slow down on `steerSaturated`** (user wants it, future): when "Turn Exceeds Steering Limit" shows, ACC holds or
    raises speed, so the user cancels by hand (01:21:56 on the same route). Slow in Curves is on
    (`docs/JVEPILOT.md:22`) and did not prevent it.
