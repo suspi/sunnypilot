@@ -19,7 +19,7 @@ Reboot after changing anything marked "after a reboot".
 | Auto Follow, 1→2 / 2→3 / 3→4 bars (`JvePilotAutoFollow*`) | Sets the ACC distance bars by speed. Hold a distance button 0.5 s to turn it on; a short press turns it off. Starts each drive on | on; 15 / 30 / 65 mph |
 | Personality from ACC bars and Eco, follow times (`JvePilotPersonality`, `JvePilotFollow*`) | openpilot's lead following uses jvePilot's bars × Eco table and these follow times | on; 1.6 / 1.2 / 1.0 s |
 | ACC Ready on Start (`JvePilotAccReadyOnStart`) | Presses ACC On/Off in the first 5 s of a drive, after a reboot | on |
-| Slow in Curves, ratio, drop-off (`JvePilotSlowInCurves*`) | Speed for the curve you are in, from a lateral-acceleration limit that falls with speed; off in experimental mode | on; 1.00; 2.00 |
+| Slow in Curves, ratio, drop-off (`JvePilotSlowInCurves*`) | Speed for the curve you are in, from a lateral-acceleration limit that falls with speed | on; 1.00; 2.00 |
 | Audio alert on steering loss (`JvePilotSteerLossAlert`) | Chime when speed drops below the steering minimum | on |
 | Blindspot lane highlight (`JvePilotBlindspotHighlight`) | Lane line drawn red while a car is in that blind spot | on |
 | WP speed-spoof signal (`JvePilotWpSignal`) | With a white panda detected: tells jvePilot-wp-mod firmware to spoof only while openpilot steers, after a reboot | on |

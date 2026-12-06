@@ -66,10 +66,11 @@ class LongitudinalPlannerSP:
       LongitudinalPlanSource.speedLimitAssist: (self.sla.output_v_target, self.sla.output_a_target),
     }
 
-    # suspi: jvePilot Slow in Curves, off in experimental mode as in jvePilot
+    # suspi: jvePilot Slow in Curves. jvePilot skipped it in experimental mode; this tree has no experimental mode
+    # (selfdriveState.experimentalMode is in its deprecated group, cereal/log.capnp:866-869).
     self.jve.refresh()
     curvature = sm['controlsState'].desiredCurvature
-    if self.jve.slow_in_curves and not sm['selfdriveState'].experimentalMode and curvature != 0:
+    if self.jve.slow_in_curves and curvature != 0:
       targets[LongitudinalPlanSource.jvePilotSlowInCurves] = (
         limit_speed_in_curve(v_ego, curvature, self.jve.curve_ratio, self.jve.curve_drop_off), a_ego)
 
