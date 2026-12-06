@@ -160,10 +160,10 @@ Answers given, no code. Read the transcript before re-deriving any of them.
      the subnet rule into `get_network_metered` (`common/hardware/comma/hardware.py:209`) would fix both uploaders.
    - Home Wi-Fi and the phone hotspot are both SSID `TSSEN`; add a new hotspot subnet to `SUNNYLINK_TETHER_SUBNETS`
      if the phone picks one (the user chose listed subnets over "every non-home address").
-3. **No-comma rollout on the 3X:** check out `a997cf7ab` or later (Python only), set `OnroadUploads=0` with
-   `block=True` until the next boot (stops the stock uploader onroad), run `test_no_third_party_hosts.py` with
-   `PYTHONPATH=/data/pytest-lib`, then after a boot confirm no `openpilot.system.loggerd.uploader` process and no new
-   `daemon: uploader` swaglog events.
+3. **No-comma rollout on the 3X** _(2026-12-06 09:05 UTC)_: `OnroadUploads=0` (was 1; the stock uploader stopped
+   onroad), checkout `00311bc` (runs from the next boot), `test_no_third_party_hosts.py` 1 passed on the device.
+   Left: after that boot, confirm no `openpilot.system.loggerd.uploader` process and no new `daemon: uploader`
+   swaglog events.
 3. Fix `ws_proxy_recv` in `openpilot/system/athena/athenad.py`: it `select()`s on the raw TLS socket, so a frame left
    in the SSL buffer waits for more bytes (read while `ws.sock.pending()`). opcloud works around it with empty frames.
 3. Left out at the user's choice: jvePilot Brake Hold and Jeep openpilot long.
