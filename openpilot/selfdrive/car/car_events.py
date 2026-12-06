@@ -19,6 +19,7 @@ class CarEvents:
 
     self.steering_unpressed = 0
     self.low_speed_alert = False
+    self.low_speed_silent = False
     self.no_steer_warning = False
     self.silent_steer_warning = True
 
@@ -31,6 +32,12 @@ class CarEvents:
     if self.CP.brand == 'chrysler':
       # Low speed steer alert hysteresis logic
       if self.CP.minSteerSpeed > 0. and CS.vEgo < (self.CP.minSteerSpeed + 0.5):
+        # suspi: the alert chimes only when the speed drops under it with ACC engaged; not with ACC off,
+        # and not when ACC is engaged (or re-engaged) while already below it. selfdrived reads low_speed_silent.
+        if not self.low_speed_alert:
+          self.low_speed_silent = not CS.cruiseState.enabled
+        elif not CS.cruiseState.enabled:
+          self.low_speed_silent = True
         self.low_speed_alert = True
       elif CS.vEgo > (self.CP.minSteerSpeed + 1.):
         self.low_speed_alert = False

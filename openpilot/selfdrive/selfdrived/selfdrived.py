@@ -582,6 +582,12 @@ class SelfdriveD:
     alerts = self.events.create_alerts(self.state_machine.current_alert_types, callback_args)
     alerts_sp = self.events_sp.create_alerts(self.state_machine.current_alert_types, callback_args)
 
+    # suspi: belowSteerSpeed keeps its banner/orange frame but sounds only when CarEvents says so (low_speed_silent)
+    if self.car_events.low_speed_silent:
+      for alert in alerts:
+        if alert.alert_type.startswith("belowSteerSpeed/"):
+          alert.audible_alert = log.SelfdriveState.AudibleAlert.none
+
     self.AM.add_many(self.sm.frame, alerts + alerts_sp)
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 

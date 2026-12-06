@@ -13,7 +13,7 @@ def step(ce: CarEvents, v_ego: float, acc: bool):
 
 
 def test_below_steer_speed_chimes_only_when_dropping_with_acc():
-  CP = car.CarParams.new_message(brand='chrysler', minSteerSpeed=MIN_STEER)
+  CP = car.CarParams.new_message(brand='chrysler', carFingerprint='CHRYSLER_PACIFICA_2019_HYBRID', minSteerSpeed=MIN_STEER)
 
   # dropping under the threshold with ACC engaged: alert, with sound
   ce = CarEvents(CP)

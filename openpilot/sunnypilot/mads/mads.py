@@ -10,6 +10,7 @@ from openpilot.cereal import log, custom
 from opendbc.car import structs
 from opendbc.car.hyundai.values import HyundaiFlags
 from openpilot.common.params import Params
+from openpilot.selfdrive.selfdrived.events import ET
 from openpilot.sunnypilot.mads.helpers import MadsSteeringModeOnBrake, read_steering_mode_param, MADS_NO_ACC_MAIN_BUTTON
 from openpilot.sunnypilot.mads.state import StateMachine, GEARS_ALLOW_PAUSED_SILENT
 
@@ -207,6 +208,22 @@ class ModularAssistiveDrivingSystem:
     self.events.remove(EventName.pedalPressed)
     self.events.remove(EventName.wrongCruiseMode)
 
+  def acc_engagement_chime(self):
+    # suspi: chime when ACC engages or the driver disengages it (cancel, brake) while MADS keeps steering on.
+    # update_events() drops pcmEnable/pcmDisable/buttonCancel/pedalPressed after selfdrived's state machine has
+    # used them, so the engage/disengage alert it asked for has no event left to sound. Added after the MADS state
+    # machine ran, these events only make the sound; they do not change the MADS state.
+    if not self.enabled:
+      return
+    alert_types = self.selfdrive.state_machine.current_alert_types
+    if self.selfdrive.enabled and not self.selfdrive.enabled_prev and ET.ENABLE in alert_types:
+      if not (self.events.has(EventName.pcmEnable) or self.events.has(EventName.buttonEnable) or
+              self.events_sp.has(EventNameSP.lkasEnable)):
+        self.events_sp.add(EventNameSP.lkasEnable)
+    elif not self.selfdrive.enabled and self.selfdrive.enabled_prev and ET.USER_DISABLE in alert_types:
+      if not self.events_sp.has(EventNameSP.lkasDisable):
+        self.events_sp.add(EventNameSP.lkasDisable)
+
   def update(self, CS: structs.CarState):
     if not self.enabled_toggle:
       return
@@ -217,6 +234,8 @@ class ModularAssistiveDrivingSystem:
 
     if not self.CP.passive and self.selfdrive.initialized:
       self.enabled, self.active = self.state_machine.update()
+
+    self.acc_engagement_chime()
 
     # Copy of previous SelfdriveD states for MADS events handling
     self.selfdrive.enabled_prev = self.selfdrive.enabled
