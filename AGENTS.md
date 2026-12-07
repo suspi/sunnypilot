@@ -115,6 +115,12 @@ instead of crashing the settings UI (ab863a3db) — that crash was the "comma sy
 `docs/plans/2026-11-27_1458_plan-glasses-mode-and-head-pose-slack-toggles-for-driver-mon.md`, commits af7b332b5,
 037c5762a, 43b4f2b2c): Glasses Mode and Head Pose Slack toggles. On the device only after the next source build.
 
+**Diagnostics inbox** (plan `docs/plans/2026-12-06_2247_plan-inbox-style-diagnostics-channel-between-agents-opcloud.md`):
+`sunnylink_diagd` (`openpilot/sunnypilot/sunnylink/diagd.py`, whitelist `diag_catalog.py`; 138c2395b, bd710ef67,
+f7da33cce) polls opcloud's inbox every 30 s with internet, runs whitelisted commands or log fetches on its own (onroad
+too, the user's choice), keeps state in `/data/diag/<id>/`, and uploads results on its next connection. opcloud's side
+is deployed; agents use `/workspace/tools/c3x-diag.py`. **Not on the 3X yet** (it was offline on 2026-12-06).
+
 ## Recent sessions (ai-archive, 2026-11-14 to 2026-11-30)
 
 Answers given, no code. Read the transcript before re-deriving any of them.
@@ -139,6 +145,12 @@ Answers given, no code. Read the transcript before re-deriving any of them.
 
 ## Next actions
 
+1. **Roll out `sunnylink_diagd`** when the 3X is online: in `/data/openpilot`, `git fetch && git checkout`
+   origin/suspi (Python only, `prebuilt` stays valid), restart the manager (reboot when offroad). Then check:
+   `c3x-diag.py wait e1997bb5992146298d890ff7cce8923d` (queued `exec nope`, must return `error: unknown command`),
+   `c3x-diag.py exec uptime --wait`, `c3x-diag.py fetch '/data/log/swaglog.*' --max-bytes 5000000 --wait`, and one
+   request queued while the 3X is offline. Run every catalog entry once; fix or drop any that fails as `comma`
+   (`sudo -n dmesg`, `journalctl` permissions).
 1. Confirm the 3X engages on `4cdefa1` (no `process_not_running` for plannerd), then drive-check the jvePilot
    features. Still unconfirmed too: the prebuilt-fallback firing when `manager.py` dies.
    Also check the orange frame that replaced the "Steer Assist Unavailable Below 39 mph" banner (Python only, no
