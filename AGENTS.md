@@ -148,8 +148,11 @@ Answers given, no code. Read the transcript before re-deriving any of them.
    (`docs/research/2026-12-06_0157_acc-self-cancels-drive-0000028b.md`, rlogs copied to
    `/workspace/work/suspipilot-drive/`). Each drop came about 0.1 s after an ICBM Decel burst while ICBM was hunting
    (set speed flapping 68-71 mph). That is not proven as the cause: seg 33 hunted harder without a drop.
-   - Diagnostic logging is checked out on the 3X at `63fbbfec0` and runs from the next boot (plan
-     `docs/plans/2026-12-06_0353_plan-diagnostic-logging-for-acc-self-cancels-and-icbm-set-sp.md`).
+   - Diagnostic logging (plan
+     `docs/plans/2026-12-06_0353_plan-diagnostic-logging-for-acc-self-cancels-and-icbm-set-sp.md`) crashed `card` on
+     its first drive (0000028c, 2026-12-06): no carState, nothing could engage. Fixed in `e8e6684f1`, checked out on
+     the 3X _(verified 2026-12-06 22:3x PST, test passes there)_; takes effect after the next ignition cycle. Confirm
+     `card` stays up and the car engages.
      - 52e002bd4: `selfdriveStateSP.intelligentCruiseButtonManagement` now carries the inputs behind each ICBM press
        (planMean, planExtend, targetFuture, throttleAllowed/throttleProb, targetHyst, ecoCap, vCruiseCap, targetMs,
        vCruiseCluster).
