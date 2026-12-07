@@ -127,8 +127,9 @@ def allowed_path(path: str, roots=FETCH_ROOTS, files=FETCH_FILES) -> bool:
 
 def resolve_fetch(paths, max_bytes=None, roots=FETCH_ROOTS, files=FETCH_FILES):
   """Expand fetch globs to [(upload name, real path, size)], plus a list of skipped paths with reasons.
-  ValueError for a path outside the allowed roots. Files over FILE_CAP, and files past the request's
-  byte budget, are skipped rather than truncated."""
+  ValueError for a path outside the allowed roots. Newest files first: when a glob matches more than the caps
+  allow (2500 swaglogs on the 3X), the recent ones are what an agent wants. Files over FILE_CAP, and files past
+  the request's byte budget, are skipped rather than truncated; files past MAX_FETCH_FILES are one summary entry."""
   if not isinstance(paths, list) or not paths or not all(isinstance(p, str) for p in paths):
     raise ValueError("paths must be a non-empty list of strings")
   budget = DEFAULT_FETCH_CAP if max_bytes is None else max_bytes
@@ -145,12 +146,14 @@ def resolve_fetch(paths, max_bytes=None, roots=FETCH_ROOTS, files=FETCH_FILES):
         raise ValueError(f"{p} resolves outside the allowed roots")
       try:
         if os.path.isfile(real) and real not in [f[1] for f in found]:
-          found.append((p, real, os.path.getsize(real)))
+          st = os.stat(real)
+          found.append((p, real, st.st_size, st.st_mtime))
       except OSError:  # removed between glob and stat (the deleter, log rotation)
         continue
+  found.sort(key=lambda f: f[3], reverse=True)
 
   out, skipped, used, names = [], [], 0, set()
-  for p, real, size in found[:MAX_FETCH_FILES]:
+  for p, real, size, _ in found[:MAX_FETCH_FILES]:
     if size > FILE_CAP:
       skipped.append({"path": p, "reason": f"over {FILE_CAP} bytes"})
       continue
@@ -161,7 +164,9 @@ def resolve_fetch(paths, max_bytes=None, roots=FETCH_ROOTS, files=FETCH_FILES):
     names.add(name)
     out.append((name, real, size))
     used += size
-  skipped += [{"path": f[0], "reason": f"more than {MAX_FETCH_FILES} files"} for f in found[MAX_FETCH_FILES:]]
+  if len(found) > MAX_FETCH_FILES:
+    rest = found[MAX_FETCH_FILES:]
+    skipped.append({"path": f"{len(rest)} older files, newest {rest[0][0]}", "reason": f"more than {MAX_FETCH_FILES} files"})
   return out, skipped
 
 

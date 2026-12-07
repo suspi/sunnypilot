@@ -40,6 +40,8 @@ class TestFetch:
     (root / "swaglog.1").write_bytes(b"a" * 10)
     (root / "swaglog.2").write_bytes(b"b" * 10)
     (root / "big").write_bytes(b"c" * 30)
+    for i, name in enumerate(("swaglog.1", "swaglog.2", "big")):
+      os.utime(root / name, (1000 + i, 1000 + i))
     outside = tmp_path / "secret"
     outside.write_text("x")
     os.symlink(outside, root / "link")
@@ -48,12 +50,21 @@ class TestFetch:
     files, skipped = dc.resolve_fetch([str(root / "swaglog.*"), str(root / "big")], max_bytes=25, roots=roots, files=())
     assert [f[2] for f in files] == [10, 10]
     assert [s["path"] for s in skipped] == [str(root / "big")]
-    assert files[0][0] == "log__swaglog.1"
+    assert [f[0] for f in files] == ["log__swaglog.2", "log__swaglog.1"]  # newest first
 
     with pytest.raises(ValueError):
       dc.resolve_fetch([str(tmp_path / "secret")], roots=roots, files=())
     with pytest.raises(ValueError):
       dc.resolve_fetch([str(root / "link")], roots=roots, files=())
+
+  def test_file_cap_keeps_newest_and_summarizes(self, tmp_path, monkeypatch):
+    monkeypatch.setattr(dc, "MAX_FETCH_FILES", 2)
+    for i in range(5):
+      (tmp_path / f"f{i}").write_bytes(b"x")
+      os.utime(tmp_path / f"f{i}", (1000 + i, 1000 + i))
+    files, skipped = dc.resolve_fetch([str(tmp_path / "f*")], roots=(str(tmp_path) + "/",), files=())
+    assert [f[0].split("__")[-1] for f in files] == ["f4", "f3"]
+    assert len(skipped) == 1 and skipped[0]["path"].startswith("3 older files")
 
   def test_tail_bytes(self):
     assert dc.tail_bytes(b"abcdef", 3) == ("def", True)
