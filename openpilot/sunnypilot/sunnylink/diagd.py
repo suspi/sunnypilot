@@ -29,6 +29,7 @@ NetworkType = log.DeviceState.NetworkType
 POLL_S = 30
 NO_NETWORK_POLL_S = 60
 PRUNE_AGE_S = 7 * 86400
+STALE_AGE_S = 30 * 86400
 DISK_BUDGET = 1e9  # keep at most ~1 GB of local diag state
 DIAG_ROOT = os.getenv("DIAG_ROOT", "/data/diag")
 REQ_ID_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -62,11 +63,11 @@ def req_dirs():
 
 
 def recover() -> None:
-  # a power cut mid-run leaves request.json without result.json; mark it so the
-  # agent knows why there is no output
+  # a power cut mid-run leaves a request dir without result.json (even without request.json, if it hit
+  # between makedirs and the write); mark it so the agent knows why there is no output
   for req_id in req_dirs():
     d = os.path.join(DIAG_ROOT, req_id)
-    if os.path.isfile(os.path.join(d, "request.json")) and not os.path.isfile(os.path.join(d, "result.json")):
+    if not os.path.isfile(os.path.join(d, "result.json")):
       try:
         atomic_write_json(os.path.join(d, "result.json"), {
           "status": "interrupted",
@@ -116,8 +117,11 @@ def run_request(request: dict) -> dict:
         out_files = []
         for name, real, size in files:
           try:
-            # copy, never hardlink: the deleter may remove the original at any moment
-            shutil.copyfile(real, os.path.join(files_dir, name))
+            # copy, never hardlink: the deleter may remove the original at any moment. Copy to a dotted
+            # .part name first, so a power cut mid-copy never leaves a short file that gets uploaded.
+            dest = os.path.join(files_dir, name)
+            shutil.copyfile(real, os.path.join(files_dir, "." + name + ".part"))
+            os.replace(os.path.join(files_dir, "." + name + ".part"), dest)
             out_files.append({"name": name, "path": real, "bytes": size})
           except OSError as e:
             skipped.append({"path": real, "reason": str(e)})
@@ -149,6 +153,8 @@ def upload_one(api: SunnylinkApi, dongle_id: str, req_id: str, d: str) -> bool:
     url = f"{api.api_host}/device/{dongle_id}/diag/{req_id}/files/{name}"
     with open(os.path.join(files_dir, name), "rb") as f:
       r = requests.put(url, data=f, headers={"Authorization": "JWT " + token}, timeout=(10, 300))
+    if r.status_code == 404:
+      return forget(d, req_id)
     if r.status_code != 200:
       cloudlog.event("diagd_file_upload_failed", req_id=req_id, name=name, code=r.status_code)
       return False
@@ -160,9 +166,19 @@ def upload_one(api: SunnylinkApi, dongle_id: str, req_id: str, d: str) -> bool:
   with open(os.path.join(d, "result.json")) as f:
     result = json.load(f)
   r = api.post(f"device/{dongle_id}/diag/{req_id}/result", json=result, timeout=30, access_token=token)
+  if r is not None and r.status_code == 404:
+    return forget(d, req_id)
   if r is None or r.status_code != 200:
     cloudlog.event("diagd_result_upload_failed", req_id=req_id, code=None if r is None else r.status_code)
     return False
+  touch(os.path.join(d, "uploaded"))
+  return True
+
+
+def forget(d: str, req_id: str) -> bool:
+  """opcloud no longer knows this request (its database was reset): mark it uploaded so it stops
+  blocking newer results; prune() removes it later."""
+  cloudlog.event("diagd_request_unknown_on_server", req_id=req_id)
   touch(os.path.join(d, "uploaded"))
   return True
 
@@ -195,6 +211,9 @@ def poll_inbox(api: SunnylinkApi, dongle_id: str) -> None:
     d = os.path.join(DIAG_ROOT, req_id)
     if os.path.isdir(d):
       continue  # ledger rule: a request already on disk is never run again
+    if du() >= DISK_BUDGET:
+      cloudlog.event("diagd_disk_budget_full", budget=DISK_BUDGET)
+      return  # the rest waits until uploads drain and prune() frees space
     try:
       os.makedirs(d)
       # persist the request before running it, so a power cut mid-run is recoverable
@@ -217,13 +236,16 @@ def du() -> int:
 
 
 def prune() -> None:
-  # results are on opcloud once uploaded; /data has ~11 GB free, but uploaded
-  # dirs older than a week are of no further use locally
+  # results are on opcloud once uploaded; /data has ~11 GB free, so uploaded dirs go after a week. One that
+  # never uploads (opcloud unreachable for a month) goes after 30 days, so it cannot hold the disk budget forever.
   now = time.time()
   for req_id in req_dirs():
     d = os.path.join(DIAG_ROOT, req_id)
     result = os.path.join(d, "result.json")
-    if os.path.exists(os.path.join(d, "uploaded")) and os.path.isfile(result) and os.path.getmtime(result) < now - PRUNE_AGE_S:
+    if not os.path.isfile(result):
+      continue
+    age = now - os.path.getmtime(result)
+    if age > STALE_AGE_S or (age > PRUNE_AGE_S and os.path.exists(os.path.join(d, "uploaded"))):
       shutil.rmtree(d, ignore_errors=True)
 
 

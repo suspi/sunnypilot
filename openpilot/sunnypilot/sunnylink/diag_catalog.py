@@ -143,8 +143,11 @@ def resolve_fetch(paths, max_bytes=None, roots=FETCH_ROOTS, files=FETCH_FILES):
       real = os.path.realpath(p)
       if not allowed_path(real, roots, files):
         raise ValueError(f"{p} resolves outside the allowed roots")
-      if os.path.isfile(real) and real not in [f[1] for f in found]:
-        found.append((p, real, os.path.getsize(real)))
+      try:
+        if os.path.isfile(real) and real not in [f[1] for f in found]:
+          found.append((p, real, os.path.getsize(real)))
+      except OSError:  # removed between glob and stat (the deleter, log rotation)
+        continue
 
   out, skipped, used, names = [], [], 0, set()
   for p, real, size in found[:MAX_FETCH_FILES]:
