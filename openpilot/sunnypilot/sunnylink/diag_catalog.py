@@ -152,21 +152,23 @@ def resolve_fetch(paths, max_bytes=None, roots=FETCH_ROOTS, files=FETCH_FILES):
         continue
   found.sort(key=lambda f: f[3], reverse=True)
 
+  # The files sent are one unbroken newest-first stretch: the first file that would pass MAX_FETCH_FILES or the
+  # byte budget ends it, and everything older is one summary entry (not 2000 lines). A single file that could
+  # never fit (over FILE_CAP or the whole budget) is skipped on its own and does not end the stretch.
   out, skipped, used, names = [], [], 0, set()
-  for p, real, size, _ in found[:MAX_FETCH_FILES]:
-    if size > FILE_CAP:
-      skipped.append({"path": p, "reason": f"over {FILE_CAP} bytes"})
+  for i, (p, real, size, _) in enumerate(found):
+    if size > FILE_CAP or size > budget:
+      skipped.append({"path": p, "reason": f"over {min(FILE_CAP, budget)} bytes"})
       continue
-    if used + size > budget:
-      skipped.append({"path": p, "reason": "over the request's max_bytes"})
-      continue
+    if len(out) >= MAX_FETCH_FILES or used + size > budget:
+      rest = found[i:]
+      reason = f"more than {MAX_FETCH_FILES} files" if len(out) >= MAX_FETCH_FILES else "over the request's max_bytes"
+      skipped.append({"path": f"{len(rest)} older files, newest {p}", "reason": reason})
+      break
     name = upload_name(real, names)
     names.add(name)
     out.append((name, real, size))
     used += size
-  if len(found) > MAX_FETCH_FILES:
-    rest = found[MAX_FETCH_FILES:]
-    skipped.append({"path": f"{len(rest)} older files, newest {rest[0][0]}", "reason": f"more than {MAX_FETCH_FILES} files"})
   return out, skipped
 
 

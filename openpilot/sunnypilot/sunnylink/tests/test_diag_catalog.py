@@ -66,6 +66,13 @@ class TestFetch:
     assert [f[0].split("__")[-1] for f in files] == ["f4", "f3"]
     assert len(skipped) == 1 and skipped[0]["path"].startswith("3 older files")
 
+    files, skipped = dc.resolve_fetch([str(tmp_path / "f*")], max_bytes=3, roots=(str(tmp_path) + "/",), files=())
+    assert len(files) == 2  # MAX_FETCH_FILES (2) hit first
+    monkeypatch.setattr(dc, "MAX_FETCH_FILES", 200)
+    files, skipped = dc.resolve_fetch([str(tmp_path / "f*")], max_bytes=3, roots=(str(tmp_path) + "/",), files=())
+    assert [f[0].split("__")[-1] for f in files] == ["f4", "f3", "f2"]
+    assert skipped == [{"path": f"2 older files, newest {tmp_path / 'f1'}", "reason": "over the request's max_bytes"}]
+
   def test_tail_bytes(self):
     assert dc.tail_bytes(b"abcdef", 3) == ("def", True)
     assert dc.tail_bytes(b"ab", 3) == ("ab", False)
