@@ -60,8 +60,11 @@ def convert_carControlSP(struct: capnp.lib.capnp._DynamicStructReader) -> struct
   # struct_dataclass.params = [structs.CarControlSP.Param(**remove_deprecated(p)) for p in struct_dict.get('params', [])]
   struct_dataclass.leadOne = structs.LeadData(**remove_deprecated(struct_dict.get('leadOne', {})))
   struct_dataclass.leadTwo = structs.LeadData(**remove_deprecated(struct_dict.get('leadTwo', {})))
+  # The capnp struct also carries selfdrived's diagnostic fields (custom.capnp @3-@12), which the car-side
+  # dataclass does not have; pass only the fields it knows, or card crashes on its first control step.
+  icbm_fields = structs.IntelligentCruiseButtonManagement.__dataclass_fields__
   struct_dataclass.intelligentCruiseButtonManagement = structs.IntelligentCruiseButtonManagement(
-    **remove_deprecated(struct_dict.get('intelligentCruiseButtonManagement', {}))
+    **{k: v for k, v in struct_dict.get('intelligentCruiseButtonManagement', {}).items() if k in icbm_fields}
   )
   struct_dataclass.jvePilot = structs.CarControlSP.JvePilot(**remove_deprecated(struct_dict.get('jvePilot', {})))
 
