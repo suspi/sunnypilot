@@ -148,6 +148,17 @@ Answers given, no code. Read the transcript before re-deriving any of them.
 
 ## Next actions
 
+1. **Controls-mismatch alert at drive start** _(diagnosed 2026-12-14)_: on 6 of 12 recent routes, seg 0 shows
+   `pandaStates.safetyRxChecksInvalid=True` within ~1 s of the panda switching `elm327` -> `chrysler` at startup
+   (~t+8 s), raising `controlsMismatch` — as noEntry "openpilot Unavailable / Controls Mismatch" or the critical
+   "TAKE CONTROL IMMEDIATELY" red alert (e.g. route `0000029c--319ace96d7` seg 0 t=8.8 s; scanner and probe in
+   `/workspace/work/suspipilot-startup-alerts/`). Cause: `set_safety_mode` resets all rx-check timestamps
+   (`opendbc_repo/opendbc/safety/safety.h:435-491`), so the next 1 Hz `safety_tick` sees every message lagging and sets
+   `safety_rx_checks_invalid` until the new mode's messages arrive; `selfdrived.py:390` adds `controlsMismatch` on that
+   flag with no startup grace (the 10 s grace covers only `safety_mismatch`). Fix candidate: ignore
+   `safetyRxChecksInvalid` for the first ~2 s after the panda's safety mode changes, or until each rx message has been
+   seen once. Also seen mid-drive (00000297 t=3271 s, 00000292 t=1264 s) — check whether those are the same transient
+   (e.g. after a panda reset) or genuine.
 1. Confirm the 3X engages on `4cdefa1` (no `process_not_running` for plannerd), then drive-check the jvePilot
    features. Still unconfirmed too: the prebuilt-fallback firing when `manager.py` dies.
    Also check the orange frame that replaced the "Steer Assist Unavailable Below 39 mph" banner (Python only, no
